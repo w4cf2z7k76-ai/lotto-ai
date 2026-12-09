@@ -110,6 +110,11 @@ details li{margin:6px 0}
 #tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabbar button.on{background:var(--tabOn);color:var(--tabAcc)}
 .err{color:var(--bad)}
+#warn{margin:0 12px 8px;max-width:696px;border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card));font-size:14px;display:grid;gap:6px}
+@media (min-width:720px){#warn{margin:0 auto 8px}}
+#warn[hidden]{display:none}
+#warn b{color:var(--bad)}
+#warn a,#sysList a{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -122,6 +127,8 @@ details li{margin:6px 0}
     <button data-spiel="lotto" class="on">6 aus 49</button>
     <button data-spiel="ej">Eurojackpot</button>
   </div>
+
+  <div class="card" id="warn" role="alert" hidden></div>
 
   <main>
     <section class="tab" id="ziehung">
@@ -196,6 +203,10 @@ details li{margin:6px 0}
         <button id="more" style="width:100%;margin-top:10px">Mehr anzeigen</button>
       </div>
       <div class="card">
+        <h2>Systemstatus</h2>
+        <div class="list" id="sysList"><p class="empty">Wird geladen …</p></div>
+      </div>
+      <div class="card">
         <h2>Design</h2>
         <div class="themes" id="themes">
           <button data-th="glass">Liquid Glass</button>
@@ -230,6 +241,21 @@ const datum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-'); retu
 const WT = {Mo:'Montag',Di:'Dienstag',Mi:'Mittwoch',Do:'Donnerstag',Fr:'Freitag',Sa:'Samstag',So:'Sonntag'};
 const WTK = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } };
+
+// Fehlerberichte: alles, was schiefgeht, erscheint oben als rote Meldung und im Systemstatus
+const FEHLER = { app: [], daten: {}, lauf: null, veraltet: {} };
+function zeigeFehler() {
+  const z = [];
+  if (FEHLER.lauf) z.push(FEHLER.lauf);
+  Object.entries(FEHLER.daten).forEach(([sp, t]) => { if (t) z.push(`<b>Daten ${SPIELE[sp].name}:</b> ${esc(t)}`); });
+  if (FEHLER.veraltet[SP]) z.push(FEHLER.veraltet[SP]);
+  FEHLER.app.slice(-3).forEach((t) => z.push(`<b>Fehler in der App:</b> ${esc(t)}`));
+  const w = $('#warn'); w.hidden = !z.length; w.innerHTML = z.map((x) => `<div>⚠️ ${x}</div>`).join('');
+  if (typeof renderSys === 'function') renderSys();
+}
+window.addEventListener('error', (e) => { FEHLER.app.push(`${e.message || 'unbekannt'}${e.lineno ? ' (Zeile ' + e.lineno + ')' : ''}`); zeigeFehler(); });
+window.addEventListener('unhandledrejection', (e) => { FEHLER.app.push(String(e.reason && e.reason.message || e.reason || 'unbekannt')); zeigeFehler(); });
+const tageSeit = (iso) => (Date.now() - new Date(iso.length === 10 ? iso + 'T21:00:00' : iso).getTime()) / 864e5;
 
 // Spiele: gleiche Anzeige, andere Regeln
 const SPIELE = {
@@ -291,8 +317,16 @@ function setSpiel(sp) {
   SP = sp; store('lottoai_spiel', sp); sel = null; shown = 20;
   document.querySelectorAll('#spiel button').forEach((b) => b.classList.toggle('on', b.dataset.spiel === sp));
   $('#hStand').textContent = 'Lade Daten …';
-  laden(sp).then((d) => { if (SP === sp) { D = d; renderAll(); } })
-    .catch(() => { if (SP !== sp) return; $('#hStand').textContent = 'Daten konnten nicht geladen werden'; $('#verdict').innerHTML = '<span class="err">Die Daten konnten nicht geladen werden. Bitte später erneut öffnen.</span>'; });
+  laden(sp).then((d) => {
+    FEHLER.daten[sp] = null;
+    const t = tageSeit(d.stand.bis);
+    FEHLER.veraltet[sp] = t > 5.5 ? `<b>Daten veraltet:</b> Die letzte ${SPIELE[sp].name}-Ziehung in der App ist vom ${datum(d.stand.bis)}, also ${Math.floor(t)} Tage her. Neuere Ziehungen wurden nicht eingetragen.` : null;
+    if (SP === sp) { D = d; renderAll(); }
+    zeigeFehler();
+  }).catch((e) => {
+    FEHLER.daten[sp] = `konnten nicht geladen werden (${e && e.message || 'Netzwerk'}). Bitte später erneut öffnen.`; zeigeFehler();
+    if (SP !== sp) return; $('#hStand').textContent = 'Daten konnten nicht geladen werden'; $('#verdict').innerHTML = '<span class="err">Die Daten konnten nicht geladen werden. Bitte später erneut öffnen.</span>';
+  });
 }
 document.querySelectorAll('#spiel button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.spiel !== SP) setSpiel(b.dataset.spiel); }));
 
@@ -416,6 +450,32 @@ function renderHist() {
   $('#more').hidden = shown >= D.hist.length;
 }
 $('#more').addEventListener('click', () => { shown += 30; renderHist(); });
+
+// Statusbericht des letzten automatischen Laufs auf GitHub
+let STATUS = null;
+function renderSys() {
+  const el = $('#sysList'); if (!el) return;
+  const z = [];
+  if (STATUS) {
+    const ok = STATUS.ergebnis === 'ok', alt = tageSeit(STATUS.lauf);
+    z.push(`<div class="row"><div class="t">Letzte automatische Aktualisierung<small>${new Date(STATUS.lauf).toLocaleString('de-DE')}${STATUS.protokoll ? ` · <a href="${esc(STATUS.protokoll)}" target="_blank" rel="noopener">Protokoll</a>` : ''}</small></div><span class="tag ${ok && alt <= 5 ? 'ok' : 'bad'}">${ok ? (alt <= 5 ? 'in Ordnung' : 'zu lange her') : 'Fehler'}</span></div>`);
+    STATUS.schritte.forEach((x) => z.push(`<div class="row"><div class="t">${esc(x.schritt)}${x.meldung ? `<small class="err">${esc(x.meldung)}</small>` : ''}</div><span class="tag ${x.ergebnis === 'failure' ? 'bad' : 'ok'}">${({success: 'ok', failure: 'Fehler', skipped: 'nicht nötig', cancelled: 'abgebrochen'})[x.ergebnis] || esc(x.ergebnis)}</span></div>`));
+  } else z.push('<div class="row"><div class="t">Letzte automatische Aktualisierung<small>Noch kein Bericht vorhanden</small></div><span class="tag ok">–</span></div>');
+  Object.keys(SPIELE).forEach((sp) => {
+    const bad = FEHLER.daten[sp] || FEHLER.veraltet[sp];
+    z.push(`<div class="row"><div class="t">Daten ${SPIELE[sp].name}<small>${FEHLER.daten[sp] ? esc(FEHLER.daten[sp]) : FEHLER.veraltet[sp] ? 'veraltet' : CACHE[sp] ? 'geladen' : 'noch nicht geöffnet'}</small></div><span class="tag ${bad ? 'bad' : 'ok'}">${bad ? 'Problem' : 'ok'}</span></div>`);
+  });
+  z.push(`<div class="row"><div class="t">App<small>${FEHLER.app.length ? FEHLER.app.slice(-3).map(esc).join(' · ') : 'keine Fehler seit dem Öffnen'}</small></div><span class="tag ${FEHLER.app.length ? 'bad' : 'ok'}">${FEHLER.app.length ? FEHLER.app.length + ' Fehler' : 'ok'}</span></div>`);
+  el.innerHTML = z.join('');
+}
+fetch('daten/status.json', {cache: 'no-store'}).then((r) => r.ok ? r.json() : null).then((st) => {
+  STATUS = st;
+  if (st) {
+    if (st.ergebnis === 'fehler') FEHLER.lauf = `<b>Letzte Aktualisierung fehlgeschlagen</b> (${new Date(st.lauf).toLocaleString('de-DE')}): ${st.fehler.map((f) => esc(f.schritt) + (f.meldung ? ' – ' + esc(f.meldung) : '')).join('; ')}${st.protokoll ? ` · <a href="${esc(st.protokoll)}" target="_blank" rel="noopener">Protokoll</a>` : ''}`;
+    else if (tageSeit(st.lauf) > 5) FEHLER.lauf = `<b>Keine automatische Aktualisierung</b> seit ${new Date(st.lauf).toLocaleDateString('de-DE')}. Der Ablauf auf GitHub läuft vermutlich nicht mehr.`;
+  }
+  zeigeFehler();
+}).catch(() => renderSys());
 
 openTab(location.hash.slice(1) || 'ziehung');
 setSpiel(SP);

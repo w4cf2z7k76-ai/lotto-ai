@@ -38,40 +38,58 @@ jobs:
       - name: Neue Ziehungen holen und mit Bestand abgleichen
         id: holen
         run: |
-          python3 -I app/aktualisieren.py daten/lotto_6aus49_1955-2026.csv | tee holen.log
+          python3 -I app/aktualisieren.py daten/lotto_6aus49_1955-2026.csv 2>&1 | tee holen.log
           echo "neu=$(tail -n1 holen.log | sed 's/NEU=//')" >> "$GITHUB_OUTPUT"
+      # Jedes Spiel läuft für sich: Scheitert Lotto, wird Eurojackpot trotzdem aktualisiert und umgekehrt.
       - name: Neue Eurojackpot-Ziehungen holen und abgleichen
         id: ej
+        if: always()
         run: |
-          python3 -I app/ej_aktualisieren.py daten/eurojackpot_2012-2026.csv | tee ej.log
+          python3 -I app/ej_aktualisieren.py daten/eurojackpot_2012-2026.csv 2>&1 | tee ej.log
           echo "neu=$(tail -n1 ej.log | sed 's/NEU=//')" >> "$GITHUB_OUTPUT"
       - name: Analyse 6 aus 49 neu rechnen
-        if: steps.holen.outputs.neu != '0' || inputs.neu_rechnen
+        id: lotto_rechnen
+        if: always() && steps.holen.outcome == 'success' && (steps.holen.outputs.neu != '0' || inputs.neu_rechnen)
         run: |
-          python3 -I app/analyse.py
-          python3 -I app/modelle.py lotto
+          set -o pipefail
+          { python3 -I app/analyse.py && python3 -I app/modelle.py lotto; } 2>&1 | tee lotto_rechnen.log
       - name: Analyse Eurojackpot neu rechnen
-        if: steps.ej.outputs.neu != '0' || inputs.neu_rechnen
+        id: ej_rechnen
+        if: always() && steps.ej.outcome == 'success' && (steps.ej.outputs.neu != '0' || inputs.neu_rechnen)
         run: |
-          python3 -I app/ej_analyse.py
-          python3 -I app/modelle.py ej
-      - name: Ergebnis speichern
+          set -o pipefail
+          { python3 -I app/ej_analyse.py && python3 -I app/modelle.py ej; } 2>&1 | tee ej_rechnen.log
+      - name: Ergebnis und Statusbericht speichern
         id: speichern
-        if: steps.holen.outputs.neu != '0' || steps.ej.outputs.neu != '0' || inputs.neu_rechnen
+        if: always()
+        env:
+          LOTTO_HOLEN: ${{ steps.holen.outcome }}
+          EJ_HOLEN: ${{ steps.ej.outcome }}
+          LOTTO_RECHNEN: ${{ steps.lotto_rechnen.outcome }}
+          EJ_RECHNEN: ${{ steps.ej_rechnen.outcome }}
+          LAUF_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Halbfertiges eines gescheiterten Spiels verwerfen, damit der nächste Lauf es neu versucht
+          if [ "$LOTTO_RECHNEN" = "failure" ]; then
+            git checkout -- daten/lotto_6aus49_1955-2026.csv site/daten/*.json site/daten/ziehungen.csv zufallstests backtest
+          fi
+          if [ "$EJ_RECHNEN" = "failure" ]; then
+            git checkout -- daten/eurojackpot_2012-2026.csv site/daten/ej
+          fi
+          python3 -I app/status.py
           git add -A daten site/daten zufallstests/ergebnisse backtest/ergebnisse
-          echo "geaendert=1" >> "$GITHUB_OUTPUT"
-          NEU_DATEN=$( (grep '^neu:' holen.log | cut -c6-15 | sed 's/^/6aus49 /'; grep '^neu:' ej.log | cut -c6-15 | sed 's/^/EJ /') | paste -sd, - || true)
-          git diff --cached --quiet || git commit -m "Aktualisiert: ${NEU_DATEN:-Analyse neu gerechnet}"
+          NEU_DATEN=$( (grep '^neu:' holen.log 2>/dev/null | cut -c6-15 | sed 's/^/6aus49 /'; grep '^neu:' ej.log 2>/dev/null | cut -c6-15 | sed 's/^/EJ /') | paste -sd, - || true)
+          git diff --cached --quiet || git commit -q -m "Aktualisiert: ${NEU_DATEN:-keine neue Ziehung} (Status ${LOTTO_HOLEN}/${EJ_HOLEN})"
           git push
+          echo "geaendert=1" >> "$GITHUB_OUTPUT"
     outputs:
       geaendert: ${{ steps.speichern.outputs.geaendert }}
 
   bauen:
     needs: aktualisieren
-    if: always() && (github.event_name == 'push' || (needs.aktualisieren.result == 'success' && needs.aktualisieren.outputs.geaendert == '1'))
+    if: always() && (github.event_name == 'push' || needs.aktualisieren.outputs.geaendert == '1')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -20,7 +20,10 @@ Der Workflow `.github/workflows/aktualisieren.yml` läuft mittwochs, donnerstags
 4. Danach `app/modelle.py lotto|ej`: Markov-Kette, Bayes-Statistik, neuronales Netz, Zyklus und das KI-Modell,
    das alle kombiniert. Jedes tippt nur aus der Vergangenheit und wird mit Holm-Korrektur gegen den Zufall geprüft
    (`modelle.json`); der KI-Tipp kommt als vierter Tipp in die App und in den Live-Test.
-5. Die Änderungen werden committet und `site/` wird auf GitHub Pages veröffentlicht.
+5. `app/status.py` schreibt nach jedem Lauf `site/daten/status.json` (auch bei Fehlern). Die App zeigt oben eine rote
+   Meldung, wenn der letzte Lauf fehlschlug, die Daten älter als 5 Tage sind oder in der App selbst etwas schiefgeht;
+   Details im Reiter Verlauf unter „Systemstatus“. Scheitert ein Spiel, läuft das andere trotzdem weiter.
+6. Die Änderungen werden committet und `site/` wird auf GitHub Pages veröffentlicht.
 
 Von Hand starten: Reiter **Actions → „Ziehungen holen und App veröffentlichen“ → Run workflow**.
 
