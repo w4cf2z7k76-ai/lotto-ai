@@ -29,6 +29,23 @@ def write(name, rows, inputs):
     json.dump({'rows': rows, 'meta': code_meta(inputs)}, open(OUT / name, 'w'), ensure_ascii=False, indent=0)
 
 
+def sz_tipp(sz, window):
+    """Superzahl-Gegenstück zu „heiße Zahlen“: häufigste Superzahl der letzten `window` Ziehungen
+    mit Superzahl, bei Gleichstand die kleinere. Nur Vergangenheit, wie beim Live-Test."""
+    h = [int(x) for x in sz if x != ''][-window:]
+    if not h:
+        return ''
+    c = np.bincount(h, minlength=10)
+    return str(int(np.argmax(c)))
+
+
+def naechste_ziehung(letzte):
+    d = dt.date.fromisoformat(letzte) + dt.timedelta(days=1)
+    while d.weekday() not in (2, 5):   # Mi, Sa
+        d += dt.timedelta(days=1)
+    return d.isoformat()
+
+
 def num(x):
     x = float(x)
     return None if np.isnan(x) else x
@@ -96,13 +113,18 @@ def main():
     # Live-Test
     window = int(chosen.split('_')[1])
     strat = models.HotNumbers(window)
+    assert len(raw) == len(df) and (pd.to_datetime(raw.datum) == df.datum).all(), 'Superzahl-Zuordnung'
+    szs = raw.superzahl.fillna('').astype(str).tolist()
     live = []
     for i in np.where(df.datum > pd.Timestamp(STICHTAG))[0]:
         tipp = strat.predict(m[:i])
         gez = df.loc[i, ['z1', 'z2', 'z3', 'z4', 'z5', 'z6']].astype(int).tolist()
+        st = sz_tipp(szs[:i], window)
         live.append({'datum': df.datum.iloc[i].strftime('%Y-%m-%d'), 'tipp': ' '.join(map(str, tipp)),
-                     'gezogen': ' '.join(map(str, gez)), 'treffer': int(len(set(tipp) & set(gez)))})
+                     'gezogen': ' '.join(map(str, gez)), 'treffer': int(len(set(tipp) & set(gez))),
+                     'sz_tipp': st, 'sz_gezogen': szs[i], 'sz_treffer': int(st != '' and st == szs[i])})
     nx = strat.predict(m)
+    nx_sz = sz_tipp(szs, window)
     if live:
         v = stats.evaluate_hits(np.array([r['treffer'] for r in live]))
         brows.append({'abschnitt': f'Live seit {dt.date.fromisoformat(STICHTAG):%d.%m.%Y}', 'strategie': 'Heiße Zahlen (25)',
@@ -116,6 +138,7 @@ def main():
               'zahlen': ' '.join(str(int(last[f'z{k}'])) for k in range(1, 7)),
               'superzahl': '' if pd.isna(last.superzahl) else str(last.superzahl),
               'neu_seit_stichtag': len(live), 'modell': chosen, 'naechster_tipp_modell': ' '.join(map(str, nx)),
+              'naechste_superzahl_modell': nx_sz, 'naechste_ziehung': naechste_ziehung(last.datum),
               'training_p': round(tr['p_monte_carlo'], 4),
               'berechnet': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'simulationen': sims}]
     write('stand.json', stand, 'daten/' + CSV.name)

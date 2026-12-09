@@ -81,6 +81,7 @@ html[data-theme=light] .seg{background:#e9ecf3}
 html[data-theme=light] .mini i{background:#f0f2f7}
 .mini i.hit{background:var(--ball);color:#1a1a1a;border-color:transparent}
 .mini i.szm{background:var(--sz);color:#fff;border-color:transparent}
+.mini i.szo{border:2px solid var(--sz)}
 .empty{text-align:center;padding:18px 8px;color:var(--mut);font-size:14px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 details ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
@@ -108,6 +109,11 @@ details li{margin:6px 0}
         <p class="mut" style="text-align:center">Letzte Ziehung 6 aus 49</p>
         <div class="balls" id="balls" aria-label="Gezogene Zahlen und Superzahl"></div>
         <p class="date" id="zDatum">–</p>
+      </div>
+      <div class="card">
+        <p class="mut" style="text-align:center" id="tipTitel">Tipp des Modells für die nächste Ziehung</p>
+        <div class="balls" id="tipBalls" aria-label="Tipp des Modells mit Superzahl"></div>
+        <p class="mut" style="text-align:center;margin-top:8px" id="tipText">–</p>
       </div>
       <div class="card">
         <p class="verdict" id="verdict">Die Analyse wird geladen …</p>
@@ -248,6 +254,7 @@ function renderAll() {
   $('#kT').textContent = `${auff} / ${D.tests.length}`;
   const lv = D.live.length ? D.live.reduce((a, r) => a + r.treffer, 0) / D.live.length : null;
   $('#kL').textContent = lv == null ? '–' : fmt(lv, 2);
+  renderTip();
   renderGrid(); renderTests(); renderBt(); renderLive();
 }
 
@@ -296,11 +303,20 @@ function drawBt() {
 }
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawBt, 120); });
 
+function renderTip() {
+  const s = D.stand, sz = s.naechste_superzahl_modell ?? '';
+  $('#tipTitel').textContent = s.naechste_ziehung ? `Tipp des Modells für ${WT[['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(s.naechste_ziehung + 'T12:00:00').getDay()]] || ''}, ${datum(s.naechste_ziehung)}` : 'Tipp des Modells für die nächste Ziehung';
+  $('#tipBalls').innerHTML = String(s.naechster_tipp_modell).split(' ').map((n) => `<div class="ball">${esc(n)}</div>`).join('') + (sz !== '' ? `<div class="ball sz" title="Superzahl">${esc(sz)}</div>` : '');
+  const n = D.live.length, t = D.live.reduce((a, r) => a + r.treffer, 0), szt = D.live.reduce((a, r) => a + (r.sz_treffer || 0), 0);
+  const bilanz = n ? `Bisher ${n} Ziehung${n > 1 ? 'en' : ''}: Ø ${fmt(t / n, 2)} Richtige (Zufall 0,73), Superzahl ${szt}-mal getroffen.` : 'Die Trefferbilanz beginnt mit der nächsten Ziehung.';
+  $('#tipText').innerHTML = `Die 6 Zahlen, die in den letzten 25 Ziehungen am häufigsten kamen, dazu die häufigste Superzahl. <b>Test, keine Vorhersage:</b> Die Chance ist dieselbe wie bei jedem anderen Tipp (6 Richtige + Superzahl 1 zu 139.838.160). ${bilanz}`;
+}
+
 function renderLive() {
-  $('#nextTip').innerHTML = String(D.stand.naechster_tipp_modell).split(' ').map((n) => `<i>${esc(n)}</i>`).join('');
+  $('#nextTip').innerHTML = String(D.stand.naechster_tipp_modell).split(' ').map((n) => `<i>${esc(n)}</i>`).join('') + ((D.stand.naechste_superzahl_modell ?? '') !== '' ? `<i class="szm">${esc(D.stand.naechste_superzahl_modell)}</i>` : '');
   $('#liveList').innerHTML = D.live.length ? D.live.slice().reverse().map((r) => {
     const g = new Set(String(r.gezogen).split(' '));
-    return `<div class="row"><div class="t">${datum(r.datum)}<div class="mini" style="margin-top:4px">${String(r.tipp).split(' ').map((n) => `<i class="${g.has(n) ? 'hit' : ''}">${esc(n)}</i>`).join('')}</div></div><div class="v"><b>${r.treffer}</b><br><small class="mut">Treffer</small></div></div>`;
+    return `<div class="row"><div class="t">${datum(r.datum)}<div class="mini" style="margin-top:4px">${String(r.tipp).split(' ').map((n) => `<i class="${g.has(n) ? 'hit' : ''}">${esc(n)}</i>`).join('')}${r.sz_tipp ? `<i class="${r.sz_treffer ? 'szm' : 'szo'}" title="Superzahl-Tipp, gezogen ${esc(r.sz_gezogen)}">${esc(r.sz_tipp)}</i>` : ''}</div></div><div class="v"><b>${r.treffer}</b><br><small class="mut">Treffer</small></div></div>`;
   }).join('') : '<p class="empty">Noch keine Ziehung seit dem Start am 05.12.2026. Die erste Zeile erscheint nach der nächsten Ziehung.</p>';
 }
 
