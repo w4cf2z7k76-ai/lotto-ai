@@ -16,7 +16,7 @@ Der Workflow `.github/workflows/aktualisieren.yml` läuft mittwochs, donnerstags
    und schreibt die App-Daten nach `site/daten/`.
 3. Eurojackpot genauso: `app/ej_aktualisieren.py` holt [dev-baris/lottery-archive](https://github.com/dev-baris/lottery-archive)
    (Gegenprobe [lottopredictions/lottery-results](https://github.com/lottopredictions/lottery-results)),
-   `app/ej_analyse.py` rechnet Zufallstests, Backtest, drei Tipps und Live-Test nach `site/daten/eurojackpot.json`.
+   `app/ej_analyse.py` rechnet dieselben Auswertungen wie bei 6 aus 49 nach `site/daten/ej/`. In der App schaltet oben ein Schalter alle Seiten zwischen den Spielen um.
 4. Die Änderungen werden committet und `site/` wird auf GitHub Pages veröffentlicht.
 
 Von Hand starten: Reiter **Actions → „Ziehungen holen und App veröffentlichen“ → Run workflow**.

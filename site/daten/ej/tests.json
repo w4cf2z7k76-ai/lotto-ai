@@ -1,0 +1,72 @@
+{
+"rows": [
+{
+"id": "haeufigkeit",
+"test": "Häufigkeiten aller 50 Zahlen (Chi², Monte Carlo)",
+"wert": 35.44,
+"p": 0.856,
+"bewertung": "unauffällig"
+},
+{
+"id": "einzelzahl",
+"test": "Stärkste Einzelzahl (Zahl 48, max. |z|, Monte Carlo)",
+"wert": 2.24,
+"p": 0.749,
+"bewertung": "unauffällig"
+},
+{
+"id": "einzelzahl_holm",
+"test": "Einzelzahlen, Holm-korrigiert (kleinstes p)",
+"wert": null,
+"p": 1.0,
+"bewertung": "unauffällig"
+},
+{
+"id": "abstaende",
+"test": "Abstände zwischen Auftritten (Summe Chi², Monte Carlo)",
+"wert": 942.67,
+"p": 0.8983,
+"bewertung": "unauffällig"
+},
+{
+"id": "laengste_pause",
+"test": "Längste Pause: 80 Ziehungen (Zahl 24)",
+"wert": 80.0,
+"p": 0.6968,
+"bewertung": "unauffällig"
+},
+{
+"id": "euro_8",
+"test": "Eurozahlen 2012–2014, 2 aus 8 (133 Ziehungen, Chi²)",
+"wert": 5.74,
+"p": 0.5708,
+"bewertung": "unauffällig"
+},
+{
+"id": "euro_10",
+"test": "Eurozahlen 2014–2022, 2 aus 10 (389 Ziehungen, Chi²)",
+"wert": 5.32,
+"p": 0.806,
+"bewertung": "unauffällig"
+},
+{
+"id": "euro_12",
+"test": "Eurozahlen seit 2022, 2 aus 12 (492 Ziehungen, Chi²)",
+"wert": 15.35,
+"p": 0.1672,
+"bewertung": "unauffällig"
+}
+],
+"meta": [
+{
+"label": "ej_analyse.py",
+"value": "\"\"\"Eurojackpot-Analyse nach demselben Prinzip wie 6 aus 49.\n\nSchreibt nach site/daten/ej/ dieselben Dateien wie die Lotto-Analyse, damit die App beide Spiele\ngleich anzeigt: stand.json, je_zahl.json, tests.json, backtest.json, live.json, ziehungen.csv.\n\n- Zufallstests (Monte Carlo mit fairen 5-aus-50-Ziehungen): Häufigkeiten (Chi²), stärkste Einzelzahl\n  (max |z|), Einzelzahlen nach Holm, Abstände zwischen Auftritten (Summe Chi²), längste Pause;\n  dazu Eurozahlen je Regelzeitraum (2 aus 8 / 10 / 12, Chi² mit Korrekturfaktor (M-1)/(M-k)).\n- Backtest: dieselbe Strategie wie bei Lotto (heiße Zahlen, 25 Ziehungen; nicht neu ausgewählt),\n  walk-forward je Abschnitt gegen Zufallstipp. Erwartung 25/50 = 0,5 Richtige.\n- Drei Tipps (heiß, kalt, Zufall mit Seed = Ziehungsdatum) mit Eurozahlen, Live-Test ab Stichtag.\nKeine Vorhersage: Jede Kombination hat dieselbe Chance.\n\nAufruf: python3 -I ej_analyse.py [--sims 10000]\n\"\"\"\nimport csv, datetime as dt, json, shutil, sys\nfrom pathlib import Path\nimport numpy as np\nfrom scipy import stats\n\nROOT = Path(__file__).resolve().parents[1]\nCSV = ROOT / 'daten/eurojackpot_2012-2026.csv'\nOUT = ROOT / 'site/daten/ej'\nSTICHTAG = '2026-12-08'   # letzte Ziehung vor dem Einbau; danach zählt der Live-Test\nFENSTER = 25\nN, K = 50, 5\nGAP_BINS = 20\nSEED = 20261209\nABSCHNITTE = [('Training 2012–2020', '2012-01-01', '2020-12-31'),\n              ('Test 2021–2025', '2021-01-01', '2025-12-31'),\n              ('Final 2026', '2026-01-01', STICHTAG)]\n\n\ndef lade():\n    rows = list(csv.DictReader(open(CSV, encoding='utf-8')))\n    Z = np.array([[int(r[f'z{k}']) for k in range(1, 6)] for r in rows])\n    E = np.array([[int(r['e1']), int(r['e2'])] for r in rows])\n    B = np.array([int(r['euro_bereich']) for r in rows])\n    return rows, Z, E, B\n\n\ndef matrix(Z, n):\n    m = np.zeros((len(Z), n), dtype=bool)\n    for i, z in enumerate(Z):\n        m[i, z - 1] = True\n    return m\n\n\ndef top(scores, k, kalt=False):\n    order = np.argsort(scores if kalt else -scores, kind='stable')   # Gleichstand: kleinere Zahl\n    return sorted(int(x) + 1 for x in order[:k])\n\n\ndef tipps(m_hist, e_hist, b_now, datum):\n    h = m_hist[-FENSTER:].sum(axis=0).astype(float)\n    eh = np.zeros(b_now)\n    for e in e_hist[-FENSTER:]:\n        for x in e:\n            if x <= b_now:\n                eh[x - 1] += 1\n    rng = np.random.default_rng(int(datum.replace('-', '')))\n    return {'heiss': (top(h, 5), top(eh, 2)),\n            'kalt': (top(h, 5, kalt=True), top(eh, 2, kalt=True)),\n            'zufall': (sorted(int(x) + 1 for x in rng.choice(N, 5, replace=False)),\n                       sorted(int(x) + 1 for x in rng.choice(b_now, 2, replace=False)))}\n\n\ndef naechste(letzte):\n    d = dt.date.fromisoformat(letzte) + dt.timedelta(days=1)\n    while d.weekday() not in (1, 4):   # Di, Fr\n        d += dt.timedelta(days=1)\n    return d.isoformat()\n\n\ndef gaps(m):\n    \"\"\"Abstände je Zahl (in Ziehungen) und längste Pause inkl. offener Pause am Ende.\"\"\"\n    T = m.shape[0]\n    hist = np.zeros((m.shape[1], GAP_BINS + 1))\n    longest = np.zeros(m.shape[1])\n    for j in range(m.shape[1]):\n        idx = np.flatnonzero(m[:, j])\n        g = np.diff(idx)\n        hist[j] = np.bincount(np.minimum(g, GAP_BINS + 1) - 1, minlength=GAP_BINS + 1)[:GAP_BINS + 1]\n        ends = [idx[0] + 1, T - idx[-1]] if len(idx) else [T]\n        longest[j] = max([*g, *ends])\n    return hist, longest\n\n\ndef gap_chi2(hist, p):\n    k = np.arange(1, GAP_BINS + 1)\n    probs = np.append(p * (1 - p) ** (k - 1), (1 - p) ** GAP_BINS)\n    n = hist.sum(axis=1, keepdims=True)\n    e = n * probs\n    return ((hist - e) ** 2 / e).sum(axis=1)\n\n\ndef chi2_korr(counts, draws, n, k):\n    e = draws * k / n\n    x2 = float(((counts - e) ** 2 / e).sum()) * (n - 1) / (n - k)\n    return x2, float(stats.chi2.sf(x2, n - 1))\n\n\ndef holm(p):\n    o = np.argsort(p)\n    adj = np.empty_like(p)\n    adj[o] = np.minimum(1, np.maximum.accumulate(p[o] * (len(p) - np.arange(len(p)))))\n    return adj\n\n\ndef meta(inputs):\n    return [{'label': 'ej_analyse.py', 'value': Path(__file__).read_text(), 'type': 'code', 'lang': 'python'},\n            {'label': 'Eingabe', 'value': inputs}]\n\n\ndef write(name, rows, inputs):\n    json.dump({'rows': rows, 'meta': meta(inputs)}, open(OUT / name, 'w'), ensure_ascii=False, indent=0)\n\n\ndef bewerte(hits):\n    hits = np.asarray(hits, float)\n    ew = K * K / N\n    sd = np.sqrt(K * (K / N) * ((N - K) / N) * ((N - K) / (N - 1)))   # hypergeometrisch\n    mu = float(hits.mean()) if len(hits) else float('nan')\n    se = sd / np.sqrt(len(hits)) if len(hits) else float('nan')\n    p = float(stats.norm.sf((mu - ew) / se)) if len(hits) else float('nan')\n    r = lambda x: None if not np.isfinite(x) else round(float(x), 4)\n    return {'ziehungen': int(len(hits)), 'mittel': r(mu), 'erwartet': ew,\n            'ki_unten': r(mu - 1.96 * se), 'ki_oben': r(mu + 1.96 * se), 'p': r(p)}\n\n\ndef main():\n    sims = int(sys.argv[sys.argv.index('--sims') + 1]) if '--sims' in sys.argv else 10000\n    OUT.mkdir(parents=True, exist_ok=True)\n    rows, Z, E, B = lade()\n    T = len(rows)\n    daten = [r['datum'] for r in rows]\n    m = matrix(Z, N)\n    P = K / N\n    cnt = m.sum(axis=0)\n    e = T * P\n    sd = np.sqrt(T * P * (1 - P))\n    z = (cnt - e) / sd\n    x2 = float(((cnt - e) ** 2 / e).sum())\n    gh, longest = gaps(m)\n    gc = gap_chi2(gh, P)\n\n    # Monte Carlo: faire 5-aus-50-Ziehungsreihen gleicher Länge\n    rng = np.random.default_rng(SEED)\n    s_x2, s_mz, s_gap, s_long = (np.empty(sims) for _ in range(4))\n    s_long_j = np.empty((sims, N))\n    for s in range(sims):\n        sm = np.zeros((T, N), dtype=bool)\n        sm[np.arange(T)[:, None], np.argsort(rng.random((T, N)), axis=1)[:, :K]] = True\n        c = sm.sum(axis=0)\n        s_x2[s] = ((c - e) ** 2 / e).sum()\n        s_mz[s] = np.abs((c - e) / sd).max()\n        h, lg = gaps(sm)\n        s_gap[s] = gap_chi2(h, P).sum()\n        s_long_j[s] = lg\n        s_long[s] = lg.max()\n    mc = lambda sim, obs: float((1 + (sim >= obs).sum()) / (sims + 1))\n    p_holm = holm(np.minimum(1, 2 * stats.norm.sf(np.abs(z))))\n    j_long = int(np.argmax(longest))\n\n    # je Zahl\n    zrows = []\n    for j in range(N):\n        idx = np.flatnonzero(m[:, j])\n        zrows.append({'zahl': j + 1, 'anzahl': int(cnt[j]), 'erwartet': round(e, 1), 'z': round(float(z[j]), 3),\n                      'p_holm': round(float(p_holm[j]), 4), 'zuletzt': daten[idx[-1]],\n                      'ziehungen_seit': int(T - 1 - idx[-1]), 'laengste_pause': int(longest[j]),\n                      'p_laengste_pause': round(float((1 + (s_long_j[:, j] >= longest[j]).sum()) / (sims + 1)), 4)})\n    write('je_zahl.json', zrows, 'daten/' + CSV.name)\n\n    # Tests\n    bew = lambda p: 'unauffällig' if p >= 0.05 else 'auffällig (p < 0,05)'\n    t = [('haeufigkeit', 'Häufigkeiten aller 50 Zahlen (Chi², Monte Carlo)', x2, mc(s_x2, x2)),\n         ('einzelzahl', f'Stärkste Einzelzahl (Zahl {int(np.argmax(np.abs(z))) + 1}, max. |z|, Monte Carlo)', float(np.abs(z).max()), mc(s_mz, np.abs(z).max())),\n         ('einzelzahl_holm', 'Einzelzahlen, Holm-korrigiert (kleinstes p)', None, float(p_holm.min())),\n         ('abstaende', 'Abstände zwischen Auftritten (Summe Chi², Monte Carlo)', float(gc.sum()), mc(s_gap, gc.sum())),\n         ('laengste_pause', f'Längste Pause: {int(longest[j_long])} Ziehungen (Zahl {j_long + 1})', float(longest[j_long]), mc(s_long, longest[j_long]))]\n    for bmax, name in ((8, '2012–2014, 2 aus 8'), (10, '2014–2022, 2 aus 10'), (12, 'seit 2022, 2 aus 12')):\n        sel = B == bmax\n        w, p = chi2_korr(np.bincount(E[sel].ravel() - 1, minlength=bmax), int(sel.sum()), bmax, 2)\n        t.append((f'euro_{bmax}', f'Eurozahlen {name} ({int(sel.sum())} Ziehungen, Chi²)', w, p))\n    write('tests.json', [{'id': i, 'test': n, 'wert': None if w is None else round(w, 2), 'p': round(p, 4), 'bewertung': bew(p)}\n                         for i, n, w, p in t], f'{sims} Simulationen, Seed {SEED}')\n\n    # Backtest + Live (alles walk-forward: Tipp nur aus Ziehungen davor)\n    alle = {}\n    for i in range(FENSTER, T):\n        tp = tipps(m[:i], E[:i], int(B[i]), daten[i])\n        g, ge = set(Z[i].tolist()), set(E[i].tolist())\n        alle[i] = {k: (a, b, len(set(a) & g), len(set(b) & ge)) for k, (a, b) in tp.items()}\n    brows = []\n    for name, von, bis in ABSCHNITTE:\n        ii = [i for i in alle if von <= daten[i] <= bis]\n        for k, sname in (('heiss', 'Heiße Zahlen (25)'), ('zufall', 'Zufallstipp')):\n            brows.append({'abschnitt': name, 'strategie': sname, **bewerte([alle[i][k][2] for i in ii])})\n    live = []\n    for i in [i for i in alle if daten[i] > STICHTAG]:\n        row = {'datum': daten[i], 'gezogen': ' '.join(map(str, Z[i])), 'eu_gezogen': ' '.join(map(str, E[i]))}\n        for k, (a, b, tr, te) in alle[i].items():\n            pre = '' if k == 'heiss' else k + '_'\n            row.update({pre + 'tipp': ' '.join(map(str, a)), pre + 'treffer': tr,\n                        pre + 'eu_tipp': ' '.join(map(str, b)), pre + 'eu_treffer': te})\n        live.append(row)\n    if live:\n        brows.append({'abschnitt': f'Live seit {dt.date.fromisoformat(STICHTAG):%d.%m.%Y}', 'strategie': 'Heiße Zahlen (25)',\n                      **bewerte([r['treffer'] for r in live])})\n    write('backtest.json', brows, 'heiss_25 wie bei 6 aus 49, walk-forward')\n    write('live.json', live, f'je Ziehung nur Vergangenheit; Stichtag {STICHTAG}')\n\n    nz = naechste(daten[-1])\n    nt = tipps(m, E, 12, nz)\n    last = rows[-1]\n    stand = [{'ziehungen': T, 'von': daten[0], 'bis': daten[-1], 'wochentag': last['wochentag'],\n              'zahlen': ' '.join(map(str, Z[-1])), 'euro': ' '.join(map(str, E[-1])),\n              'neu_seit_stichtag': len(live), 'modell': 'heiss_25',\n              'naechster_tipp_modell': ' '.join(map(str, nt['heiss'][0])), 'naechste_ziehung': nz,\n              'tipps': {k: {'zahlen': ' '.join(map(str, a)), 'euro': ' '.join(map(str, b))} for k, (a, b) in nt.items()},\n              'berechnet': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'simulationen': sims}]\n    write('stand.json', stand, 'daten/' + CSV.name)\n    shutil.copy(CSV, OUT / 'ziehungen.csv')\n    print('fertig Eurojackpot:', T, 'Ziehungen bis', daten[-1], '| live', len(live))\n    for r in t:\n        print(f'  {r[1]}: p = {r[3]:.4f}')\n    for r in brows:\n        print(' ', r['abschnitt'], r['strategie'], r['mittel'], r['p'])\n\n\nif __name__ == '__main__':\n    main()\n",
+"type": "code",
+"lang": "python"
+},
+{
+"label": "Eingabe",
+"value": "10000 Simulationen, Seed 20261209"
+}
+]
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>LOTTO AI – 6 aus 49</title>
+<title>LOTTO AI – 6 aus 49 und Eurojackpot</title>
 <meta name="claude:search" content="Mobile App im Liquid-Glass-Stil zur Statistik der Lottoziehungen 6 aus 49 seit 1955. Zeigt die letzte Ziehung als Kugeln, alle 49 Zahlen auf einem Tippschein, Zufallstests, einen Backtest der Strategie heiße Zahlen und einen Live-Test nach jeder neuen Ziehung. Untere Tab-Leiste wie in einer Handy-App, installierbar auf dem Homescreen. Analyse statt Vorhersage.">
 <meta name="theme-color" content="#161a35">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -47,7 +47,12 @@ p{margin:0}
 .balls .ball.eu.first{margin-left:6px}
 .mini i.eu{background:#3a6fe0;color:#fff;border-color:transparent}
 .mini i.euo{border:2px solid #3a6fe0}
-#spiel{margin-bottom:12px}
+#spiel{margin:0 12px 6px;max-width:696px}
+@media (min-width:720px){#spiel{margin:0 auto 6px}}
+.grid.c10{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-width:560px}
+.grid.c10 .cell{border-radius:8px}
+.grid.c10 .cell span{font-size:clamp(11px,3.3vw,17px)}
+.grid.c10 .cell small{font-size:8px;right:3px}
 .balls.sm .ball.sz,.balls.sm .ball.eu.first{margin-left:4px}
 .tip3{padding:10px 0;border-top:1px solid var(--line)}
 .tip3:first-of-type{border-top:0}
@@ -113,63 +118,43 @@ details li{margin:6px 0}
     <h1>LOTTO AI <small id="hStand">Lade Daten …</small></h1>
     <span class="pill" id="hPill">–</span>
   </header>
+  <div class="seg" id="spiel" role="tablist" aria-label="Spiel">
+    <button data-spiel="lotto" class="on">6 aus 49</button>
+    <button data-spiel="ej">Eurojackpot</button>
+  </div>
 
   <main>
     <section class="tab" id="ziehung">
-      <div class="seg" id="spiel" role="tablist" aria-label="Spiel">
-        <button data-spiel="lotto" class="on">6 aus 49</button>
-        <button data-spiel="ej">Eurojackpot</button>
-      </div>
-      <div id="ejView" hidden>
-        <div class="card">
-          <p class="mut" style="text-align:center">Letzte Ziehung Eurojackpot 5 aus 50 + 2 Eurozahlen</p>
-          <div class="balls" id="ejBalls"></div>
-          <p class="date" id="ejDatum">–</p>
-        </div>
-        <div class="card">
-          <p class="mut" style="text-align:center" id="ejTipTitel">Drei Tipps für die nächste Ziehung</p>
-          <div id="ejTips"></div>
-          <p class="mut" style="text-align:center;margin-top:8px"><b>Test, keine Vorhersage:</b> Alle drei haben dieselbe Chance wie jeder andere Tipp (5 Richtige + 2 Eurozahlen 1 zu 139.838.160, im Schnitt 0,5 Richtige). Nach jeder Ziehung zählt die App die Treffer.</p>
-        </div>
-        <div class="card"><p class="verdict" id="ejVerdict">Eurojackpot wird geladen …</p></div>
-        <div class="card"><h2>Zufallstests Eurojackpot</h2><div class="list" id="ejTests"></div></div>
-        <div class="card"><h2>Bringen heiße Zahlen mehr Treffer?</h2><div class="list" id="ejBt"></div>
-          <p class="note" style="margin-top:10px">Walk-forward seit 2016: Vor jeder Ziehung nur mit den Ziehungen davor getippt. Erwartung bei Zufall: 0,5 Richtige.</p></div>
-        <div class="card"><h2>Live-Test Eurojackpot</h2><div class="list" id="ejLive"></div></div>
-        <div class="card"><h2>Letzte 30 Ziehungen</h2><div class="list" id="ejHist"></div></div>
-      </div>
-      <div id="lottoView">
       <div class="card">
-        <p class="mut" style="text-align:center">Letzte Ziehung 6 aus 49</p>
-        <div class="balls" id="balls" aria-label="Gezogene Zahlen und Superzahl"></div>
+        <p class="mut" style="text-align:center" id="lzTitel">Letzte Ziehung</p>
+        <div class="balls" id="balls" aria-label="Gezogene Zahlen"></div>
         <p class="date" id="zDatum">–</p>
       </div>
       <div class="card">
         <p class="mut" style="text-align:center" id="tipTitel">Drei Tipps für die nächste Ziehung</p>
-        <div id="tipBalls" aria-label="Drei Tipps mit Superzahl"></div>
+        <div id="tipBalls" aria-label="Drei Tipps"></div>
         <p class="mut" style="text-align:center;margin-top:8px" id="tipText">–</p>
       </div>
       <div class="card">
         <p class="verdict" id="verdict">Die Analyse wird geladen …</p>
       </div>
       <div class="kpis">
-        <div class="kpi"><b id="kZ">–</b><span>Ziehungen seit 1955</span></div>
+        <div class="kpi"><b id="kZ">–</b><span id="kZl">Ziehungen</span></div>
         <div class="kpi"><b id="kT">–</b><span>Tests auffällig</span></div>
         <div class="kpi"><b id="kL">–</b><span>Live-Treffer Ø</span></div>
-      </div>
       </div>
       <p class="mut" style="text-align:center">Analyse, keine Vorhersage. Jede Ziehung ist unabhängig; kein Verfahren erhöht die Gewinnchance.</p>
     </section>
 
     <section class="tab" id="zahlen" hidden>
       <div class="card">
-        <h2>Alle 49 Zahlen</h2>
-        <div class="seg" role="tablist" aria-label="Ansicht">
+        <h2 id="zahlenTitel">Alle Zahlen</h2>
+        <div class="seg" id="modus" role="tablist" aria-label="Ansicht">
           <button class="on" data-mode="z">Häufigkeit</button>
           <button data-mode="seit">Pause</button>
         </div>
         <p class="mut" id="gridText" style="margin-top:8px"></p>
-        <div class="grid" id="grid" role="img" aria-label="Tippschein mit 49 Feldern"></div>
+        <div class="grid" id="grid" role="img" aria-label="Tippschein"></div>
         <div class="legend" id="legend"></div>
         <div class="detail" id="detail"><p class="mut">Tippe auf eine Zahl für Details.</p></div>
       </div>
@@ -178,7 +163,7 @@ details li{margin:6px 0}
     <section class="tab" id="tests" hidden>
       <div class="card">
         <h2>Zufallstests</h2>
-        <p class="mut">Jeder Test vergleicht die echten Ziehungen mit 100.000 simulierten fairen Ziehungsreihen. Erst ein p-Wert unter 0,05 gälte als auffällig, und bei vielen Tests ist selbst das ab und zu reiner Zufall.</p>
+        <p class="mut" id="testsText"></p>
         <div class="list" id="testList" style="margin-top:6px"></div>
       </div>
     </section>
@@ -186,16 +171,14 @@ details li{margin:6px 0}
     <section class="tab" id="backtest" hidden>
       <div class="card">
         <h2>Bringen heiße Zahlen mehr Treffer?</h2>
-        <p class="mut">Ein Zufallstipp trifft im Schnitt 0,735 von 6 Zahlen. Die Strategie „6 häufigste Zahlen der letzten 25 Ziehungen“ wurde 2016–2020 ausgewählt und danach nur noch geprüft. Linie = 95-%-Spanne.</p>
+        <p class="mut" id="btText"></p>
         <div class="fig" id="btFig" role="img" aria-label="Durchschnittliche Treffer je Tipp mit 95-Prozent-Spanne im Vergleich zum Zufallswert"></div>
         <div class="list" id="btList"></div>
-        <p class="note" style="margin-top:10px">Im Training 1955–2015 brachte dieselbe Strategie keinen Vorteil. Ein Effekt, der nur in manchen Zeiträumen auftaucht, ist kein stabiles Muster.</p>
+        <p class="note" style="margin-top:10px" id="btNote"></p>
       </div>
       <div class="card">
         <h2>Live-Test</h2>
-        <p class="mut">Vor jeder Ziehung wird der Tipp der Strategie festgehalten und danach gezählt. Das ist ein ehrlicher Test, aber ausdrücklich keine Empfehlung.</p>
-        <p style="margin-top:10px">Vermerkter Tipp für die nächste Ziehung:</p>
-        <div class="mini" id="nextTip" style="margin-top:6px"></div>
+        <p class="mut">Vor jeder Ziehung werden die drei Tipps festgehalten und danach gezählt. Das ist ein ehrlicher Test, aber ausdrücklich keine Empfehlung.</p>
         <div class="list" id="liveList" style="margin-top:8px"></div>
       </div>
     </section>
@@ -217,13 +200,7 @@ details li{margin:6px 0}
       <div class="card">
         <details>
           <summary>So wird gerechnet</summary>
-          <ul>
-            <li>Daten: alle 6-aus-49-Ziehungen seit 09.10.1955 aus zwei unabhängigen öffentlichen Archiven, abgeglichen und stichprobenartig mit lotto.de geprüft.</li>
-            <li>Nach jeder Ziehung (Donnerstag und Sonntag früh) werden neue Zahlen geholt. Übernommen wird nur, wenn alle alten Ziehungen in der Quelle unverändert stehen. Danach wird alles neu gerechnet.</li>
-            <li>Häufigkeit: Chi²-Test über alle 49 Zahlen, Einzelzahlen mit z-Wert und Holm-Korrektur. Pausen: Abstände zwischen zwei Auftritten einer Zahl.</li>
-            <li>Backtest: Jede Strategie sieht nur Ziehungen vor ihrem Tipp. Auswahl 2016–2020, Test 2021–2025, Final 2026, danach Live-Test.</li>
-            <li>Altes Mittwochslotto vor 2000 ist nicht enthalten.</li>
-          </ul>
+          <ul id="soText"></ul>
         </details>
       </div>
     </section>
@@ -245,9 +222,35 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':
 const fmt = (x, d) => x == null || !isFinite(x) ? '–' : Number(x).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
 const datum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-'); return `${d}.${m}.${y}`; };
 const WT = {Mo:'Montag',Di:'Dienstag',Mi:'Mittwoch',Do:'Donnerstag',Fr:'Freitag',Sa:'Samstag',So:'Sonntag'};
+const WTK = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } };
-const D = {};
-let mode = 'z', sel = null, shown = 20;
+
+// Spiele: gleiche Anzeige, andere Regeln
+const SPIELE = {
+  lotto: {pfad: 'daten/', name: '6 aus 49', n: 49, k: 6, cols: 7, erw: '0,735', seit: '1955', zusatz: 'Superzahl', zk: 'sz', farbe: 'rot',
+    chance: '6 Richtige + Superzahl 1 zu 139.838.160, im Schnitt 0,73 Richtige', sims: '100.000',
+    bt: 'Ein Zufallstipp trifft im Schnitt 0,735 von 6 Zahlen. Die Strategie „6 häufigste Zahlen der letzten 25 Ziehungen“ wurde 2016–2020 ausgewählt und danach nur noch geprüft. Linie = 95-%-Spanne.',
+    btNote: 'Im Training 1955–2015 brachte dieselbe Strategie keinen Vorteil. Ein Effekt, der nur in manchen Zeiträumen auftaucht, ist kein stabiles Muster.',
+    so: ['Daten: alle 6-aus-49-Ziehungen seit 09.10.1955 aus zwei unabhängigen öffentlichen Archiven, abgeglichen und stichprobenartig mit lotto.de geprüft.',
+      'Nach jeder Ziehung (Donnerstag und Sonntag früh) werden neue Zahlen geholt. Übernommen wird nur, wenn alle alten Ziehungen in der Quelle unverändert stehen. Danach wird alles neu gerechnet.',
+      'Häufigkeit: Chi²-Test über alle 49 Zahlen, Einzelzahlen mit z-Wert und Holm-Korrektur. Pausen: Abstände zwischen zwei Auftritten einer Zahl.',
+      'Backtest: Jede Strategie sieht nur Ziehungen vor ihrem Tipp. Auswahl 2016–2020, Test 2021–2025, Final 2026, danach Live-Test.',
+      'Drei Tipps: heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Superzahl nach derselben Regel.',
+      'Altes Mittwochslotto vor 2000 ist nicht enthalten.']},
+  ej: {pfad: 'daten/ej/', name: 'Eurojackpot', n: 50, k: 5, cols: 10, erw: '0,5', seit: '2012', zusatz: 'Eurozahlen', zk: 'eu', farbe: 'blau',
+    chance: '5 Richtige + 2 Eurozahlen 1 zu 139.838.160, im Schnitt 0,5 Richtige', sims: '10.000',
+    bt: 'Ein Zufallstipp trifft im Schnitt 0,5 von 5 Zahlen. Geprüft wird dieselbe Strategie wie bei 6 aus 49 („häufigste Zahlen der letzten 25 Ziehungen“), ohne sie für Eurojackpot neu auszuwählen. Linie = 95-%-Spanne.',
+    btNote: 'Auch beim Eurojackpot liegen heiße Zahlen nirgends stabil über dem Zufall. Ausreißer einzelner Abschnitte, auch beim Zufallstipp, sind normales Schwanken.',
+    so: ['Daten: alle Eurojackpot-Ziehungen seit 23.03.2012 aus zwei öffentlichen Archiven, abgeglichen und stichprobenartig mit eurojackpot-zahlen.eu geprüft.',
+      'Nach jeder Ziehung (Mittwoch und Samstag früh) werden neue Zahlen geholt. Übernommen wird nur, wenn alle alten Ziehungen unverändert stehen und die Gegenprobe passt.',
+      'Häufigkeit: Chi²-Test über alle 50 Zahlen (10.000 faire Simulationen), Einzelzahlen mit z-Wert und Holm-Korrektur, Pausen wie bei 6 aus 49.',
+      'Eurozahlen: getrennt je Regelzeitraum geprüft, weil sich der Bereich zweimal geändert hat (2 aus 8, ab 10.10.2014 2 aus 10, ab 25.03.2022 2 aus 12).',
+      'Backtest: walk-forward, jede Ziehung nur mit den Ziehungen davor getippt. Abschnitte 2012–2020, 2021–2025, 2026, danach Live-Test.',
+      'Drei Tipps: heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Eurozahlen nach derselben Regel.']}
+};
+const CACHE = {};
+let SP = store('lottoai_spiel') === 'ej' ? 'ej' : 'lotto', D = null, mode = 'z', sel = null, shown = 20;
+const G = () => SPIELE[SP];
 
 // Design
 function theme(k) { document.documentElement.dataset.theme = k; store('lottoai_theme', k); document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.th === k)); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--solid').trim(); }
@@ -266,31 +269,68 @@ function openTab(id) {
 document.querySelectorAll('#tabbar button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
 window.addEventListener('hashchange', () => openTab(location.hash.slice(1)));
 
-// Daten laden
-const get = (f) => fetch('daten/' + f, {cache: 'no-store'}).then((r) => { if (!r.ok) throw new Error(f); return f.endsWith('.csv') ? r.text() : r.json(); });
+// Daten laden (je Spiel einmal)
 function csv(t) { const L = t.trim().split(/\r?\n/), h = L[0].split(','); return L.slice(1).map((l) => { const c = l.split(','), o = {}; h.forEach((k, i) => { o[k] = c[i]; }); return o; }); }
+function laden(sp) {
+  if (CACHE[sp]) return CACHE[sp];
+  const get = (f) => fetch(SPIELE[sp].pfad + f, {cache: 'no-store'}).then((r) => { if (!r.ok) throw new Error(f); return f.endsWith('.csv') ? r.text() : r.json(); });
+  CACHE[sp] = Promise.all([...['stand.json', 'je_zahl.json', 'tests.json', 'backtest.json', 'live.json'].map(get), get('ziehungen.csv')])
+    .then(([s, j, t, b, l, h]) => ({stand: s.rows[0], zahl: j.rows, tests: t.rows, bt: b.rows, live: l.rows, hist: csv(h).reverse()}));
+  CACHE[sp].catch(() => { delete CACHE[sp]; });
+  return CACHE[sp];
+}
+function setSpiel(sp) {
+  SP = sp; store('lottoai_spiel', sp); sel = null; shown = 20;
+  document.querySelectorAll('#spiel button').forEach((b) => b.classList.toggle('on', b.dataset.spiel === sp));
+  $('#hStand').textContent = 'Lade Daten …';
+  laden(sp).then((d) => { if (SP === sp) { D = d; renderAll(); } })
+    .catch(() => { if (SP !== sp) return; $('#hStand').textContent = 'Daten konnten nicht geladen werden'; $('#verdict').innerHTML = '<span class="err">Die Daten konnten nicht geladen werden. Bitte später erneut öffnen.</span>'; });
+}
+document.querySelectorAll('#spiel button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.spiel !== SP) setSpiel(b.dataset.spiel); }));
 
-Promise.all(['stand.json', 'je_zahl.json', 'tests.json', 'backtest.json', 'live.json'].map(get)).then(([s, j, t, b, l]) => {
-  D.stand = s.rows[0]; D.zahl = j.rows; D.tests = t.rows; D.bt = b.rows; D.live = l.rows;
-  renderAll();
-}).catch(() => { $('#hStand').textContent = 'Daten konnten nicht geladen werden'; $('#verdict').innerHTML = '<span class="err">Die Daten konnten nicht geladen werden. Bitte später erneut öffnen.</span>'; });
-get('ziehungen.csv').then((t) => { D.hist = csv(t).reverse(); renderHist(); }).catch(() => { $('#histList').innerHTML = '<p class="empty err">Verlauf konnte nicht geladen werden.</p>'; });
+// Kugeln: Hauptzahlen gelb, Superzahl rot, Eurozahlen blau
+const zus = (o, pre = '') => SP === 'ej' ? String(o[pre + 'euro'] ?? o[pre + 'eu_tipp'] ?? '').trim() : String(o[pre + 'superzahl'] ?? o[pre + 'sz_tipp'] ?? '').trim();
+const kugeln = (zahlen, extra) => String(zahlen).split(' ').map((n) => `<div class="ball">${esc(n)}</div>`).join('')
+  + (extra ? extra.split(' ').map((n, i) => SP === 'ej' ? `<div class="ball eu${i ? '' : ' first'}" title="Eurozahl">${esc(n)}</div>` : `<div class="ball sz" title="Superzahl">${esc(n)}</div>`).join('') : '');
+const miniZus = (n, hit) => SP === 'ej' ? `<i class="${hit ? 'eu' : 'euo'}">${esc(n)}</i>` : `<i class="${hit ? 'szm' : 'szo'}">${esc(n)}</i>`;
 
 function renderAll() {
-  const s = D.stand, auff = D.tests.filter((x) => x.p < 0.05).length;
-  $('#hStand').textContent = `Stand ${datum(s.bis)} · neu berechnet ${new Date(s.berechnet).toLocaleDateString('de-DE')}`;
+  const g = G(), s = D.stand, auff = D.tests.filter((x) => x.p < 0.05).length;
+  document.title = `LOTTO AI – ${g.name}`;
+  $('#hStand').textContent = `${g.name} · Stand ${datum(s.bis)}`; $('#hStand').title = `neu berechnet ${new Date(s.berechnet).toLocaleString('de-DE')}`;
   const pill = $('#hPill'); pill.textContent = auff ? `${auff} auffällig` : 'Fairer Zufall'; pill.classList.toggle('ok', !auff);
-  $('#balls').innerHTML = String(s.zahlen).split(' ').map((n) => `<div class="ball">${esc(n)}</div>`).join('') + (s.superzahl !== '' ? `<div class="ball sz" title="Superzahl">${esc(s.superzahl)}</div>` : '');
-  $('#zDatum').textContent = `${WT[s.wochentag] || s.wochentag}, ${datum(s.bis)}` + (s.superzahl !== '' ? ' · rot: Superzahl' : '');
+  const ex = SP === 'ej' ? s.euro : s.superzahl;
+  $('#lzTitel').textContent = SP === 'ej' ? 'Letzte Ziehung Eurojackpot 5 aus 50 + 2 Eurozahlen' : 'Letzte Ziehung 6 aus 49';
+  $('#balls').innerHTML = kugeln(s.zahlen, ex);
+  $('#zDatum').textContent = `${WT[s.wochentag] || s.wochentag}, ${datum(s.bis)}` + (ex ? ` · ${g.farbe}: ${g.zusatz}` : '');
   $('#verdict').innerHTML = auff === 0
     ? `Nach <b>${fmt(s.ziehungen, 0)}</b> Ziehungen ist keiner der ${D.tests.length} Zufallstests auffällig. Die Zahlen verhalten sich wie <b>fairer Zufall</b>, und „heiße“ Zahlen bringen keinen stabilen Vorteil.`
     : `Nach ${fmt(s.ziehungen, 0)} Ziehungen sind ${auff} von ${D.tests.length} Zufallstests auffällig (p < 0,05). Bei so vielen Tests kann das Zufall sein; die nächsten Ziehungen zeigen, ob es bleibt.`;
   $('#kZ').textContent = fmt(s.ziehungen, 0);
+  $('#kZl').textContent = `Ziehungen seit ${g.seit}`;
   $('#kT').textContent = `${auff} / ${D.tests.length}`;
   const lv = D.live.length ? D.live.reduce((a, r) => a + r.treffer, 0) / D.live.length : null;
   $('#kL').textContent = lv == null ? '–' : fmt(lv, 2);
-  renderTip();
-  renderGrid(); renderTests(); renderBt(); renderLive();
+  $('#zahlenTitel').textContent = `Alle ${g.n} Zahlen`;
+  $('#testsText').textContent = `Jeder Test vergleicht die echten Ziehungen mit ${g.sims} simulierten fairen Ziehungsreihen. Erst ein p-Wert unter 0,05 gälte als auffällig, und bei vielen Tests ist selbst das ab und zu reiner Zufall.`;
+  $('#btText').textContent = g.bt; $('#btNote').textContent = g.btNote;
+  $('#soText').innerHTML = g.so.map((x) => `<li>${esc(x)}</li>`).join('');
+  renderTip(); renderGrid(); renderTests(); renderBt(); renderLive(); renderHist();
+}
+
+const INFO = {heiss: ['Heiße Zahlen', 'am häufigsten in den letzten 25 Ziehungen', ''], kalt: ['Kalte Zahlen', 'am seltensten in den letzten 25 Ziehungen', 'kalt_'], zufall: ['Zufallstipp', 'per Zufall, vor der Ziehung festgelegt', 'zufall_']};
+function renderTip() {
+  const g = G(), s = D.stand, L = D.live, n = L.length;
+  const wt = s.naechste_ziehung ? WT[WTK[new Date(s.naechste_ziehung + 'T12:00:00').getDay()]] : '';
+  $('#tipTitel').textContent = s.naechste_ziehung ? `Drei Tipps für ${wt}, ${datum(s.naechste_ziehung)}` : 'Drei Tipps für die nächste Ziehung';
+  const T = s.tipps || {};
+  $('#tipBalls').innerHTML = Object.keys(INFO).filter((k) => T[k]).map((k) => {
+    const [name, wie, pre] = INFO[k], t = T[k];
+    const zt = L.reduce((a, r) => a + (r[pre + g.zk + '_treffer'] || 0), 0);
+    const bil = n ? ` · bisher Ø ${fmt(L.reduce((a, r) => a + (r[pre + 'treffer'] || 0), 0) / n, 2)} Richtige, ${SP === 'ej' ? 'Eurozahl ' + zt + '×' : 'SZ ' + zt + '×'}` : '';
+    return `<div class="tip3"><b>${name}</b> <small class="mut">${wie}${bil}</small><div class="balls sm">${kugeln(t.zahlen, zus(t))}</div></div>`;
+  }).join('');
+  $('#tipText').innerHTML = `<b>Test, keine Vorhersage:</b> Alle drei haben genau dieselbe Chance wie jeder andere Tipp (${g.chance}). Nach jeder Ziehung zählt die App, welcher Tipp wie oft getroffen hat.`;
 }
 
 // Tippschein
@@ -299,10 +339,12 @@ const col = (r) => {
   return `color-mix(in srgb, var(--wait) ${Math.round(Math.min(1, r.ziehungen_seit / 40) * 85)}%, var(--card))`;
 };
 function renderGrid() {
+  const g = G();
   $('#gridText').textContent = mode === 'z'
     ? 'Rot: öfter gezogen als erwartet, blau: seltener. Die kleine Zahl ist der z-Wert. Erst ab etwa ±3 wäre eine einzelne Zahl ungewöhnlich.'
-    : 'Je kräftiger, desto länger fehlt die Zahl. Eine lange Pause macht keine Zahl „fällig“: Jede hat bei jeder Ziehung dieselbe Chance von 6 zu 49.';
-  $('#grid').innerHTML = D.zahl.map((r) => `<button class="cell${sel === r.zahl ? ' sel' : ''}" data-z="${r.zahl}" style="background:${col(r)};min-height:0;padding:0;border-radius:12px" aria-label="Zahl ${r.zahl}"><span>${r.zahl}</span><small>${mode === 'z' ? fmt(r.z, 1) : r.ziehungen_seit}</small></button>`).join('');
+    : `Je kräftiger, desto länger fehlt die Zahl. Eine lange Pause macht keine Zahl „fällig“: Jede hat bei jeder Ziehung dieselbe Chance von ${g.k} zu ${g.n}.`;
+  const grid = $('#grid'); grid.classList.toggle('c10', g.cols === 10); grid.setAttribute('aria-label', `Tippschein mit ${g.n} Feldern`);
+  grid.innerHTML = D.zahl.map((r) => `<button class="cell${sel === r.zahl ? ' sel' : ''}" data-z="${r.zahl}" style="background:${col(r)};min-height:0;padding:0" aria-label="Zahl ${r.zahl}"><span>${r.zahl}</span><small>${mode === 'z' ? fmt(r.z, 1) : r.ziehungen_seit}</small></button>`).join('');
   $('#legend').innerHTML = mode === 'z'
     ? '<span><i style="background:var(--cold)"></i>seltener</span><span><i style="background:var(--card)"></i>wie erwartet</span><span><i style="background:var(--hot)"></i>öfter</span>'
     : '<span><i style="background:var(--card)"></i>kürzlich gezogen</span><span><i style="background:var(--wait)"></i>40+ Ziehungen her</span>';
@@ -311,7 +353,7 @@ function renderGrid() {
   $('#detail').innerHTML = r ? `<b>Zahl ${r.zahl}</b><br>${fmt(r.anzahl, 0)}-mal gezogen, erwartet ${fmt(r.erwartet, 0)} (z = ${fmt(r.z, 2)}, p nach Holm ${fmt(r.p_holm, 2)})<br>Zuletzt am ${datum(r.zuletzt)}, vor ${r.ziehungen_seit} Ziehungen · längste Pause ${r.laengste_pause} Ziehungen`
     : '<p class="mut">Tippe auf eine Zahl für Details.</p>';
 }
-document.querySelectorAll('#zahlen .seg button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; document.querySelectorAll('#zahlen .seg button').forEach((x) => x.classList.toggle('on', x === b)); if (D.zahl) renderGrid(); }));
+document.querySelectorAll('#modus button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; document.querySelectorAll('#modus button').forEach((x) => x.classList.toggle('on', x === b)); if (D) renderGrid(); }));
 
 function renderTests() {
   $('#testList').innerHTML = D.tests.map((t) => `<div class="row"><div class="t">${esc(t.test)}<small>${t.wert == null ? '' : 'Wert ' + fmt(t.wert, 2) + ' · '}p = ${fmt(t.p, 3)}</small></div><span class="tag ${t.p < 0.05 ? 'bad' : 'ok'}">${esc(t.bewertung)}</span></div>`).join('');
@@ -322,12 +364,13 @@ function renderBt() {
   drawBt();
 }
 function drawBt() {
-  const el = $('#btFig'); if (!D.bt || el.offsetParent === null) return;
+  const el = $('#btFig'); if (!D || el.offsetParent === null) return;
   const rows = D.bt.filter((r) => r.ki_unten != null), W = el.clientWidth, rowH = 40, mt = 26, mb = 26, H = mt + mb + rows.length * rowH, lw = Math.min(W * 0.42, 150);
-  const lo = Math.min(0.5, ...rows.map((r) => r.ki_unten)), hi = Math.max(1.05, ...rows.map((r) => r.ki_oben));
-  const x = (v) => lw + (v - lo) / (hi - lo) * (W - lw - 12), exp = rows.length ? rows[0].erwartet : 0.7347;
-  const ticks = [0.5, 0.75, 1].filter((v) => v >= lo && v <= hi);
-  const lab = (r) => `${r.abschnitt.replace('Test ', '').replace('Final ', '')} · ${r.strategie.startsWith('Heiß') ? 'heiß' : 'Zufall'}`;
+  const exp = rows.length ? rows[0].erwartet : 0.7347;
+  const lo = Math.min(exp - 0.25, ...rows.map((r) => r.ki_unten)), hi = Math.max(exp + 0.3, ...rows.map((r) => r.ki_oben));
+  const x = (v) => lw + (v - lo) / (hi - lo) * (W - lw - 12);
+  const ticks = [0.25, 0.5, 0.75, 1].filter((v) => v >= lo && v <= hi);
+  const lab = (r) => `${r.abschnitt.replace('Test ', '').replace('Final ', '').replace('Training ', '')} · ${r.strategie.startsWith('Heiß') ? 'heiß' : 'Zufall'}`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">
     ${ticks.map((v) => `<text x="${x(v)}" y="${H - 6}" text-anchor="middle">${fmt(v, 2)}</text>`).join('')}
     <line x1="${x(exp)}" x2="${x(exp)}" y1="${mt - 6}" y2="${H - mb}" stroke="var(--mut)" stroke-dasharray="4 3"/>
@@ -338,71 +381,28 @@ function drawBt() {
 }
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawBt, 120); });
 
-function renderTip() {
-  const s = D.stand, L = D.live, n = L.length;
-  const wt = s.naechste_ziehung ? WT[['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(s.naechste_ziehung + 'T12:00:00').getDay()]] : '';
-  $('#tipTitel').textContent = s.naechste_ziehung ? `Drei Tipps für ${wt}, ${datum(s.naechste_ziehung)}` : 'Drei Tipps für die nächste Ziehung';
-  const T = s.tipps || {heiss: {zahlen: s.naechster_tipp_modell, superzahl: s.naechste_superzahl_modell ?? ''}};
-  const info = {heiss: ['Heiße Zahlen', 'am häufigsten in den letzten 25 Ziehungen', ''],
-                kalt: ['Kalte Zahlen', 'am seltensten in den letzten 25 Ziehungen', 'kalt_'],
-                zufall: ['Zufallstipp', 'per Zufall, vor der Ziehung festgelegt', 'zufall_']};
-  $('#tipBalls').innerHTML = Object.keys(info).filter((k) => T[k]).map((k) => {
-    const [name, wie, pre] = info[k], t = T[k];
-    const bil = n ? ` · bisher Ø ${fmt(L.reduce((a, r) => a + (r[pre + 'treffer'] || 0), 0) / n, 2)} Richtige, SZ ${L.reduce((a, r) => a + (r[pre + 'sz_treffer'] || 0), 0)}×` : '';
-    return `<div class="tip3"><b>${name}</b> <small class="mut">${wie}${bil}</small><div class="balls sm">${String(t.zahlen).split(' ').map((z) => `<div class="ball">${esc(z)}</div>`).join('')}${t.superzahl !== '' ? `<div class="ball sz" title="Superzahl">${esc(t.superzahl)}</div>` : ''}</div></div>`;
-  }).join('');
-  $('#tipText').innerHTML = `<b>Test, keine Vorhersage:</b> Alle drei haben genau dieselbe Chance wie jeder andere Tipp (6 Richtige + Superzahl 1 zu 139.838.160, im Schnitt 0,73 Richtige). Nach jeder Ziehung zählt die App, welcher Tipp wie oft getroffen hat.`;
-}
-
-// Eurojackpot
-const WTK = ['So','Mo','Di','Mi','Do','Fr','Sa'];
-function setSpiel(sp) {
-  document.querySelectorAll('#spiel button').forEach((b) => b.classList.toggle('on', b.dataset.spiel === sp));
-  $('#ejView').hidden = sp !== 'ej'; $('#lottoView').hidden = sp === 'ej';
-  try { localStorage.setItem('spiel', sp); } catch (_) {}
-  if (sp === 'ej' && !D.ej) get('eurojackpot.json').then((j) => { D.ej = j; renderEj(); }).catch(() => { $('#ejVerdict').innerHTML = '<span class="err">Eurojackpot-Daten konnten nicht geladen werden.</span>'; });
-}
-document.querySelectorAll('#spiel button').forEach((b) => b.addEventListener('click', () => setSpiel(b.dataset.spiel)));
-const kugeln = (z, e) => String(z).split(' ').map((n) => `<div class="ball">${esc(n)}</div>`).join('') + String(e).split(' ').map((n, i) => `<div class="ball eu${i ? '' : ' first'}" title="Eurozahl">${esc(n)}</div>`).join('');
-function renderEj() {
-  const J = D.ej, s = J.stand, L = J.live, n = L.length, auff = J.tests.filter((t) => t.p < 0.05).length;
-  $('#ejBalls').innerHTML = kugeln(s.zahlen, s.euro);
-  $('#ejDatum').textContent = `${WT[s.wochentag] || s.wochentag}, ${datum(s.bis)} · blau: Eurozahlen`;
-  $('#ejTipTitel').textContent = `Drei Tipps für ${WT[WTK[new Date(s.naechste_ziehung + 'T12:00:00').getDay()]]}, ${datum(s.naechste_ziehung)}`;
-  const info = {heiss: ['Heiße Zahlen', 'am häufigsten in den letzten 25 Ziehungen'], kalt: ['Kalte Zahlen', 'am seltensten in den letzten 25 Ziehungen'], zufall: ['Zufallstipp', 'per Zufall, vor der Ziehung festgelegt']};
-  $('#ejTips').innerHTML = Object.keys(info).map((k) => {
-    const t = J.tipps[k], bil = n ? ` · bisher Ø ${fmt(L.reduce((a, r) => a + r[k].treffer, 0) / n, 2)} Richtige, ${L.reduce((a, r) => a + r[k].euro_treffer, 0)} Eurozahlen` : '';
-    return `<div class="tip3"><b>${info[k][0]}</b> <small class="mut">${info[k][1]}${bil}</small><div class="balls sm">${kugeln(t.zahlen, t.euro)}</div></div>`;
-  }).join('');
-  $('#ejVerdict').innerHTML = auff === 0
-    ? `Nach <b>${fmt(s.ziehungen, 0)}</b> Eurojackpot-Ziehungen seit ${datum(s.von)} ist keiner der ${J.tests.length} Zufallstests auffällig. Auch hier: <b>fairer Zufall</b>.`
-    : `Nach ${fmt(s.ziehungen, 0)} Ziehungen sind ${auff} von ${J.tests.length} Tests auffällig (p < 0,05). Bei so vielen Tests kann das Zufall sein.`;
-  $('#ejTests').innerHTML = J.tests.map((t) => `<div class="row"><div class="t">${esc(t.test)}<small>${t.wert == null ? '' : 'Wert ' + fmt(t.wert, 2) + ' · '}p = ${fmt(t.p, 3)}</small></div><span class="tag ${t.p < 0.05 ? 'bad' : 'ok'}">${esc(t.bewertung)}</span></div>`).join('');
-  $('#ejBt').innerHTML = J.backtest.map((r) => `<div class="row"><div class="t">${esc(r.strategie)}<small>${fmt(r.ziehungen, 0)} Ziehungen · p = ${fmt(r.p, 3)}</small></div><div class="v"><b>${fmt(r.mittel, 3)}</b><br><small class="mut">Treffer Ø</small></div></div>`).join('');
-  $('#ejLive').innerHTML = n ? L.slice().reverse().map((r) => {
-    const g = new Set(r.gezogen.split(' ')), ge = new Set(r.euro_gezogen.split(' '));
-    return `<div class="row"><div class="t">${datum(r.datum)} · gezogen ${esc(r.gezogen)} | ${esc(r.euro_gezogen)}${Object.keys(info).map((k) => `<div class="mini" style="margin-top:4px">${r[k].tipp.split(' ').map((z) => `<i class="${g.has(z) ? 'hit' : ''}">${esc(z)}</i>`).join('')}${r[k].euro.split(' ').map((z) => `<i class="${ge.has(z) ? 'eu' : 'euo'}">${esc(z)}</i>`).join('')} <small class="mut">${info[k][0]}: ${r[k].treffer} + ${r[k].euro_treffer}</small></div>`).join('')}</div></div>`;
-  }).join('') : `<p class="empty">Noch keine Ziehung seit dem Start am ${datum(s.stichtag)}. Die erste Zeile erscheint nach der nächsten Ziehung.</p>`;
-  $('#ejHist').innerHTML = J.verlauf.map((r) => `<div class="row"><div class="t">${esc(WT[r.wochentag] || r.wochentag)}, ${datum(r.datum)}<div class="mini" style="margin-top:4px">${r.zahlen.split(' ').map((z) => `<i class="hit">${esc(z)}</i>`).join('')}${r.euro.split(' ').map((z) => `<i class="eu">${esc(z)}</i>`).join('')}</div></div></div>`).join('');
-}
-
 function renderLive() {
-  $('#nextTip').innerHTML = String(D.stand.naechster_tipp_modell).split(' ').map((n) => `<i>${esc(n)}</i>`).join('') + ((D.stand.naechste_superzahl_modell ?? '') !== '' ? `<i class="szm">${esc(D.stand.naechste_superzahl_modell)}</i>` : '');
+  const g = G();
   $('#liveList').innerHTML = D.live.length ? D.live.slice().reverse().map((r) => {
-    const g = new Set(String(r.gezogen).split(' '));
-    return `<div class="row"><div class="t">${datum(r.datum)}<div class="mini" style="margin-top:4px">${String(r.tipp).split(' ').map((n) => `<i class="${g.has(n) ? 'hit' : ''}">${esc(n)}</i>`).join('')}${r.sz_tipp ? `<i class="${r.sz_treffer ? 'szm' : 'szo'}" title="Superzahl-Tipp, gezogen ${esc(r.sz_gezogen)}">${esc(r.sz_tipp)}</i>` : ''}</div></div><div class="v"><b>${r.treffer}</b><br><small class="mut">Treffer</small></div></div>`;
-  }).join('') : '<p class="empty">Noch keine Ziehung seit dem Start am 05.12.2026. Die erste Zeile erscheint nach der nächsten Ziehung.</p>';
+    const gz = new Set(String(r.gezogen).split(' ')), gzz = new Set(String(SP === 'ej' ? r.eu_gezogen : r.sz_gezogen).split(' '));
+    return `<div class="row"><div class="t">${datum(r.datum)} <small>gezogen ${esc(r.gezogen)} · ${g.zusatz} ${esc(SP === 'ej' ? r.eu_gezogen : r.sz_gezogen)}</small>${Object.keys(INFO).filter((k) => r[INFO[k][2] + 'tipp']).map((k) => { const pre = INFO[k][2], z = String(r[pre + g.zk + '_tipp'] ?? '');
+      return `<div class="mini" style="margin-top:5px">${String(r[pre + 'tipp']).split(' ').map((n) => `<i class="${gz.has(n) ? 'hit' : ''}">${esc(n)}</i>`).join('')}${z ? z.split(' ').map((n) => miniZus(n, gzz.has(n))).join('') : ''} <small class="mut" style="align-self:center">${INFO[k][0]}: ${r[pre + 'treffer']} Richtige</small></div>`; }).join('')}</div></div>`;
+  }).join('') : `<p class="empty">Noch keine Ziehung seit dem Start. Die erste Zeile erscheint nach der nächsten Ziehung.</p>`;
 }
 
 function renderHist() {
   const rows = D.hist.slice(0, shown);
-  $('#histList').innerHTML = rows.map((r) => `<div class="row"><div class="t">${esc(WT[r.wochentag] || r.wochentag)}, ${datum(r.datum)}<div class="mini" style="margin-top:4px">${[r.z1, r.z2, r.z3, r.z4, r.z5, r.z6].map((n) => `<i class="hit">${esc(n)}</i>`).join('')}${r.superzahl ? `<i class="szm">${esc(r.superzahl)}</i>` : ''}</div></div></div>`).join('');
+  $('#histList').innerHTML = rows.map((r) => {
+    const zz = SP === 'ej' ? [r.z1, r.z2, r.z3, r.z4, r.z5] : [r.z1, r.z2, r.z3, r.z4, r.z5, r.z6];
+    const ex = SP === 'ej' ? `<i class="eu">${esc(r.e1)}</i><i class="eu">${esc(r.e2)}</i>` : (r.superzahl ? `<i class="szm">${esc(r.superzahl)}</i>` : '');
+    return `<div class="row"><div class="t">${esc(WT[r.wochentag] || r.wochentag)}, ${datum(r.datum)}<div class="mini" style="margin-top:4px">${zz.map((n) => `<i class="hit">${esc(n)}</i>`).join('')}${ex}</div></div></div>`;
+  }).join('');
   $('#more').hidden = shown >= D.hist.length;
 }
 $('#more').addEventListener('click', () => { shown += 30; renderHist(); });
 
 openTab(location.hash.slice(1) || 'ziehung');
-try { if (localStorage.getItem('spiel') === 'ej') setSpiel('ej'); } catch (_) {}
+setSpiel(SP);
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {} }
 }
 </script>
