@@ -1,5 +1,5 @@
 {
-  "quelle": "/mnt/attach/project-files/daten/lotto_6aus49_1955-2026.csv",
+  "quelle": "/home/runner/work/lotto-ai/lotto-ai/daten/lotto_6aus49_1955-2026.csv",
   "datenpruefung": [
     "2 L\u00fccken > 8 Tage zwischen Ziehungen"
   ],

@@ -1,6 +1,6 @@
 # LOTTO AI – Backtest heiße Zahlen
 
-Erstellt: 09.12.2026 · Datenquelle: /mnt/attach/project-files/daten/lotto_6aus49_1955-2026.csv  
+Erstellt: 09.12.2026 · Datenquelle: /home/runner/work/lotto-ai/lotto-ai/daten/lotto_6aus49_1955-2026.csv  
 Ziehungen gesamt: 5070 (09.10.1955 bis 05.12.2026)
 
 ## 1. Datenprüfung
