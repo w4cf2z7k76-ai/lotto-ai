@@ -17,7 +17,10 @@ Der Workflow `.github/workflows/aktualisieren.yml` läuft mittwochs, donnerstags
 3. Eurojackpot genauso: `app/ej_aktualisieren.py` holt [dev-baris/lottery-archive](https://github.com/dev-baris/lottery-archive)
    (Gegenprobe [lottopredictions/lottery-results](https://github.com/lottopredictions/lottery-results)),
    `app/ej_analyse.py` rechnet dieselben Auswertungen wie bei 6 aus 49 nach `site/daten/ej/`. In der App schaltet oben ein Schalter alle Seiten zwischen den Spielen um.
-4. Die Änderungen werden committet und `site/` wird auf GitHub Pages veröffentlicht.
+4. Danach `app/modelle.py lotto|ej`: Markov-Kette, Bayes-Statistik, neuronales Netz, Zyklus und das KI-Modell,
+   das alle kombiniert. Jedes tippt nur aus der Vergangenheit und wird mit Holm-Korrektur gegen den Zufall geprüft
+   (`modelle.json`); der KI-Tipp kommt als vierter Tipp in die App und in den Live-Test.
+5. Die Änderungen werden committet und `site/` wird auf GitHub Pages veröffentlicht.
 
 Von Hand starten: Reiter **Actions → „Ziehungen holen und App veröffentlichen“ → Run workflow**.
 

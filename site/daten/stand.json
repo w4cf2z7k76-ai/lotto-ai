@@ -24,6 +24,10 @@
 "zufall": {
 "zahlen": "1 6 13 18 34 36",
 "superzahl": "0"
+},
+"ki": {
+"zahlen": "6 19 20 39 44 49",
+"superzahl": "8"
 }
 },
 "training_p": 0.1064,

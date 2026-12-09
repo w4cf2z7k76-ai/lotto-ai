@@ -47,10 +47,14 @@ jobs:
           echo "neu=$(tail -n1 ej.log | sed 's/NEU=//')" >> "$GITHUB_OUTPUT"
       - name: Analyse 6 aus 49 neu rechnen
         if: steps.holen.outputs.neu != '0' || inputs.neu_rechnen
-        run: python3 -I app/analyse.py
+        run: |
+          python3 -I app/analyse.py
+          python3 -I app/modelle.py lotto
       - name: Analyse Eurojackpot neu rechnen
         if: steps.ej.outputs.neu != '0' || inputs.neu_rechnen
-        run: python3 -I app/ej_analyse.py
+        run: |
+          python3 -I app/ej_analyse.py
+          python3 -I app/modelle.py ej
       - name: Ergebnis speichern
         id: speichern
         if: steps.holen.outputs.neu != '0' || steps.ej.outputs.neu != '0' || inputs.neu_rechnen
