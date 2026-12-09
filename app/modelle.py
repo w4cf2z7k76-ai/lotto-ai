@@ -120,27 +120,49 @@ def bewerte(h, n, k):
             'p': round(float(stats.norm.sf((mu - ew) / se)), 4)}
 
 
-def zusatz_ki(rows, spiel):
-    """Superzahl bzw. Eurozahlen für den KI-Tipp: Bayes-Bewertung der Zusatzzahlen, je Ziehung nur Vergangenheit."""
+def zusatz(rows, spiel, training_bis):
+    """Superzahl (0–9) bzw. Eurozahlen (2 aus 8/10/12) mit denselben Verfahren wie die Hauptzahlen.
+
+    Die Zusatzzahlen werden als eigene kleine Ziehungsreihe behandelt (bei Lotto erst ab 1991, als es die
+    Superzahl gibt) und mit scores() bewertet. Ergebnis: je Verfahren eine Liste mit dem Tipp für jede
+    Ziehung 0..T (Index T = nächste Ziehung), als Text; '' wenn es noch keine Zusatzzahl gab.
+    """
     T = len(rows)
-    out = []
     if spiel == 'lotto':
-        w = np.zeros(10)
-        for t in range(T + 1):
-            out.append(str(int(np.argmax(w))) if w.sum() else '')
-            if t < T and rows[t]['superzahl'] != '':
-                w = ZERFALL * w; w[int(rows[t]['superzahl'])] += 1
+        idx = [i for i, r in enumerate(rows) if r['superzahl'] != '']
+        mz = np.zeros((len(idx), 10), dtype=bool)
+        mz[np.arange(len(idx)), [int(rows[i]['superzahl']) for i in idx]] = True
+        kz, label = 1, lambda j: str(j)          # Spalte j = Superzahl j
+        bereich = lambda t: 10
     else:
-        w = np.zeros(12)
+        idx = list(range(T))
+        mz = np.zeros((T, 12), dtype=bool)
+        for i in idx:
+            mz[i, [int(rows[i]['e1']) - 1, int(rows[i]['e2']) - 1]] = True
+        kz, label = 2, lambda j: str(j + 1)
+        bereich = lambda t: int(rows[t]['euro_bereich']) if t < T else 12
+    tr_end = sum(rows[i]['datum'] <= training_bis for i in idx)
+    Sz = scores(mz, tr_end)
+    pos = np.searchsorted(idx, np.arange(T + 1))     # Zeile in Sz = Anzahl Zusatz-Ziehungen vor t
+    out = {}
+    for x in ('heiss', 'markov', 'bayes', 'nn', 'zyklus', 'ki'):
+        tips = []
         for t in range(T + 1):
-            bereich = int(rows[t]['euro_bereich']) if t < T else 12
-            sel = np.argsort(-w[:bereich], kind='stable')[:2] + 1
-            out.append(' '.join(map(str, sorted(sel.tolist()))))
-            if t < T:
-                w = ZERFALL * w
-                for c in ('e1', 'e2'):
-                    w[int(rows[t][c]) - 1] += 1
+            if pos[t] == 0:
+                tips.append(''); continue
+            sc = Sz[x][pos[t]][:bereich(t)] if spiel == 'ej' else Sz[x][pos[t]]
+            sel = np.sort(np.argsort(-sc, kind='stable')[:kz])
+            tips.append(' '.join(label(int(j)) for j in sel))
+        out[x] = tips
     return out
+
+
+def zusatz_treffer(tip, rows, t, spiel):
+    if tip == '':
+        return None
+    if spiel == 'lotto':
+        return None if rows[t]['superzahl'] == '' else int(tip == rows[t]['superzahl'])
+    return len(set(tip.split()) & {rows[t]['e1'], rows[t]['e2']})
 
 
 def main():
@@ -154,12 +176,22 @@ def main():
     TP = {x: tipps(S[x], k) for x in ('markov', 'bayes', 'nn', 'zyklus', 'ki')}
     idx = lambda von, bis: np.array([i for i, d in enumerate(daten) if von <= d <= bis])
     it, ifn = idx(*g['test']), idx(*g['final'])
+    ZK = zusatz(rows, spiel, g['training_bis'])
+    def zus_stat(x, ii):
+        h = [zusatz_treffer(ZK[x][i], rows, i, spiel) for i in ii]
+        h = [v for v in h if v is not None]
+        if spiel == 'lotto':
+            ew = 0.1
+        else:
+            ew = float(np.mean([4 / int(rows[i]['euro_bereich']) for i in ii]))
+        return {'mittel': round(float(np.mean(h)), 4) if h else None, 'erwartet': round(ew, 4)}
     res = []
     for x, tp in TP.items():
         h = treffer(tp[:T], m)
         res.append({'id': x, 'strategie': NAMEN[x][0], 'beschreibung': NAMEN[x][1],
                     'test': bewerte(h[it], n, k), 'final': bewerte(h[ifn], n, k),
-                    'naechster_tipp': ' '.join(map(str, TP[x][T]))})
+                    'zusatz_test': zus_stat(x, it),
+                    'naechster_tipp': ' '.join(map(str, TP[x][T])), 'naechster_zusatz': ZK[x][T]})
     p = np.array([r['test']['p'] for r in res])
     o = np.argsort(p)
     holm = np.empty_like(p)
@@ -174,7 +206,7 @@ def main():
               open(out / 'modelle.json', 'w'), ensure_ascii=False, indent=0)
 
     # KI-Tipp in stand.json und live.json eintragen
-    zk = zusatz_ki(rows, spiel)
+    zk = ZK['ki']
     stand = json.load(open(out / 'stand.json'))
     s = stand['rows'][0]
     s.setdefault('tipps', {})['ki'] = {'zahlen': ' '.join(map(str, TP['ki'][T])),
@@ -196,6 +228,7 @@ def main():
     json.dump(live, open(out / 'live.json', 'w'), ensure_ascii=False, indent=0)
     print(f'fertig Modelle {spiel}: Training bis {g["training_bis"]} ({train_end} Ziehungen), Test {len(it)}, Final {len(ifn)}')
     for r in res:
+        print(f"  {r['strategie']:<18} Zusatz {r['naechster_zusatz']} (Test Ø {r['zusatz_test']['mittel']} vs {r['zusatz_test']['erwartet']})")
         print(f"  {r['strategie']:<18} Test Ø {r['test']['mittel']:.3f} (Zufall {r['test']['erwartet']:.3f}) p={r['test']['p']:.3f} Holm={r['test']['p_holm']:.3f} | Final Ø {r['final']['mittel']:.3f} | nächster {r['naechster_tipp']}")
     print('  KI nächster Tipp', s['tipps']['ki'])
 

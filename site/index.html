@@ -241,7 +241,7 @@ const SPIELE = {
       'Nach jeder Ziehung (Donnerstag und Sonntag früh) werden neue Zahlen geholt. Übernommen wird nur, wenn alle alten Ziehungen in der Quelle unverändert stehen. Danach wird alles neu gerechnet.',
       'Häufigkeit: Chi²-Test über alle 49 Zahlen, Einzelzahlen mit z-Wert und Holm-Korrektur. Pausen: Abstände zwischen zwei Auftritten einer Zahl.',
       'Backtest: Jede Strategie sieht nur Ziehungen vor ihrem Tipp. Auswahl 2016–2020, Test 2021–2025, Final 2026, danach Live-Test.',
-      'Vier Tipps: KI-Modell, heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Superzahl nach derselben Regel, beim KI-Modell per Bayes.',
+      'Vier Tipps: KI-Modell, heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Superzahl nach derselben Regel; jedes Verfahren berechnet auch die Superzahl auf seine Art.',
       'Weitere Verfahren: Markov-Kette (was folgte bisher auf die letzte Ziehung), Bayes-Statistik (Vorwissen plus gewichtete Vergangenheit), neuronales Netz (lernt bis 2015 aus den letzten 10 Ziehungen), Zyklus (längste Pause). Das KI-Modell mittelt deren Rangplätze. Alle im Test 2016–2025 gegen Zufall geprüft.',
       'Altes Mittwochslotto vor 2000 ist nicht enthalten.']},
   ej: {pfad: 'daten/ej/', name: 'Eurojackpot', n: 50, k: 5, cols: 10, erw: '0,5', seit: '2012', zusatz: 'Eurozahlen', zk: 'eu', farbe: 'blau',
@@ -253,7 +253,7 @@ const SPIELE = {
       'Häufigkeit: Chi²-Test über alle 50 Zahlen (10.000 faire Simulationen), Einzelzahlen mit z-Wert und Holm-Korrektur, Pausen wie bei 6 aus 49.',
       'Eurozahlen: getrennt je Regelzeitraum geprüft, weil sich der Bereich zweimal geändert hat (2 aus 8, ab 10.10.2014 2 aus 10, ab 25.03.2022 2 aus 12).',
       'Backtest: walk-forward, jede Ziehung nur mit den Ziehungen davor getippt. Abschnitte 2012–2020, 2021–2025, 2026, danach Live-Test.',
-      'Vier Tipps: KI-Modell, heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Eurozahlen nach derselben Regel, beim KI-Modell per Bayes.',
+      'Vier Tipps: KI-Modell, heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Eurozahlen nach derselben Regel; jedes Verfahren berechnet auch die Eurozahlen auf seine Art.',
       'Weitere Verfahren wie bei 6 aus 49: Markov-Kette, Bayes-Statistik, neuronales Netz (lernt bis 2018), Zyklus und das KI-Modell, das alle kombiniert. Geprüft im Test 2019–2025 gegen Zufall.']}
 };
 const CACHE = {};
@@ -394,7 +394,7 @@ function renderMv() {
   if (!mv) { $('#mvText').textContent = 'Noch nicht berechnet.'; $('#mvList').innerHTML = ''; return; }
   const j = (d) => d.slice(0, 4);
   $('#mvText').textContent = `Jedes Verfahren tippt vor jeder Ziehung nur mit den Ziehungen davor. Das neuronale Netz lernt bis ${j(mv.training_bis)} und wird danach nicht mehr verändert. Geprüft im Test ${j(mv.test_von)}–${j(mv.test_bis)}: Ø Richtige gegen den Zufall (${fmt(mv.rows[0].test.erwartet, 3)}).`;
-  $('#mvList').innerHTML = mv.rows.map((r) => `<div class="row"><div class="t"><b>${esc(r.strategie)}</b><small>${esc(r.beschreibung)}</small><small>Test ${fmt(r.test.ziehungen, 0)} Ziehungen · Ø ${fmt(r.test.mittel, 3)} · p nach Holm ${fmt(r.test.p_holm, 2)} · 2026: Ø ${fmt(r.final.mittel, 3)}</small><div class="mini" style="margin-top:5px">${r.naechster_tipp.split(' ').map((n) => `<i>${esc(n)}</i>`).join('')} <small class="mut" style="align-self:center">nächster Tipp</small></div></div><span class="tag ${r.test.p_holm < 0.05 ? 'bad' : 'ok'}">${r.test.p_holm < 0.05 ? 'Vorteil?' : 'kein Vorteil'}</span></div>`).join('');
+  $('#mvList').innerHTML = mv.rows.map((r) => `<div class="row"><div class="t"><b>${esc(r.strategie)}</b><small>${esc(r.beschreibung)}</small><small>Test ${fmt(r.test.ziehungen, 0)} Ziehungen · Ø ${fmt(r.test.mittel, 3)} · p nach Holm ${fmt(r.test.p_holm, 2)} · 2026: Ø ${fmt(r.final.mittel, 3)}</small>${r.zusatz_test && r.zusatz_test.mittel != null ? `<small>${SP === 'ej' ? 'Eurozahlen' : 'Superzahl'}: Ø ${fmt(r.zusatz_test.mittel, 3)} Treffer (Zufall ${fmt(r.zusatz_test.erwartet, 3)})</small>` : ''}<div class="mini" style="margin-top:5px">${r.naechster_tipp.split(' ').map((n) => `<i>${esc(n)}</i>`).join('')}${(r.naechster_zusatz || '').split(' ').filter(Boolean).map((n) => miniZus(n, true)).join('')} <small class="mut" style="align-self:center">nächster Tipp</small></div></div><span class="tag ${r.test.p_holm < 0.05 ? 'bad' : 'ok'}">${r.test.p_holm < 0.05 ? 'Vorteil?' : 'kein Vorteil'}</span></div>`).join('');
 }
 
 function renderLive() {
