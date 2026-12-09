@@ -69,20 +69,27 @@ jobs:
     outputs:
       geaendert: ${{ steps.speichern.outputs.geaendert }}
 
-  veroeffentlichen:
+  bauen:
     needs: aktualisieren
     if: always() && (github.event_name == 'push' || (needs.aktualisieren.result == 'success' && needs.aktualisieren.outputs.geaendert == '1'))
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+
+  # eigener Job wie in GitHubs Vorlage: so ist das hochgeladene Paket sicher sichtbar, bevor es veröffentlicht wird
+  veroeffentlichen:
+    needs: bauen
+    if: always() && needs.bauen.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
