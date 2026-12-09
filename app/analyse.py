@@ -39,6 +39,27 @@ def sz_tipp(sz, window):
     return str(int(np.argmax(c)))
 
 
+def sz_kalt(sz, window):
+    """Seltenste Superzahl der letzten `window` Ziehungen mit Superzahl (Gegenprobe zu sz_tipp)."""
+    h = [int(x) for x in sz if x != ''][-window:]
+    if not h:
+        return ''
+    return str(int(np.argmin(np.bincount(h, minlength=10))))
+
+
+def zufall_tipp(datum):
+    """Zufallstipp, fest an das Ziehungsdatum gebunden (Seed = JJJJMMTT): vorher festgelegt, nachprüfbar."""
+    rng = np.random.default_rng(int(datum.replace('-', '')))
+    return np.sort(rng.choice(49, 6, replace=False) + 1), str(int(rng.integers(10)))
+
+
+def drei_tipps(m, szs, window, datum):
+    zf, zf_sz = zufall_tipp(datum)
+    return {'heiss': (models.HotNumbers(window).predict(m), sz_tipp(szs, window)),
+            'kalt': (models.ColdNumbers(window).predict(m), sz_kalt(szs, window)),
+            'zufall': (zf, zf_sz)}
+
+
 def naechste_ziehung(letzte):
     d = dt.date.fromisoformat(letzte) + dt.timedelta(days=1)
     while d.weekday() not in (2, 5):   # Mi, Sa
@@ -119,12 +140,18 @@ def main():
     for i in np.where(df.datum > pd.Timestamp(STICHTAG))[0]:
         tipp = strat.predict(m[:i])
         gez = df.loc[i, ['z1', 'z2', 'z3', 'z4', 'z5', 'z6']].astype(int).tolist()
-        st = sz_tipp(szs[:i], window)
-        live.append({'datum': df.datum.iloc[i].strftime('%Y-%m-%d'), 'tipp': ' '.join(map(str, tipp)),
-                     'gezogen': ' '.join(map(str, gez)), 'treffer': int(len(set(tipp) & set(gez))),
-                     'sz_tipp': st, 'sz_gezogen': szs[i], 'sz_treffer': int(st != '' and st == szs[i])})
+        d_i = df.datum.iloc[i].strftime('%Y-%m-%d')
+        row = {'datum': d_i, 'gezogen': ' '.join(map(str, gez)), 'sz_gezogen': szs[i]}
+        for k, (tp, st) in drei_tipps(m[:i], szs[:i], window, d_i).items():
+            pre = '' if k == 'heiss' else k + '_'   # heiß behält die alten Feldnamen
+            row.update({pre + 'tipp': ' '.join(map(str, tp)), pre + 'treffer': int(len(set(tp) & set(gez))),
+                        pre + 'sz_tipp': st, pre + 'sz_treffer': int(st != '' and st == szs[i])})
+        assert list(map(int, row['tipp'].split())) == list(tipp)
+        live.append(row)
     nx = strat.predict(m)
-    nx_sz = sz_tipp(szs, window)
+    nz = naechste_ziehung(raw.datum.iloc[-1])
+    tipps = drei_tipps(m, szs, window, nz)
+    nx_sz = tipps['heiss'][1]
     if live:
         v = stats.evaluate_hits(np.array([r['treffer'] for r in live]))
         brows.append({'abschnitt': f'Live seit {dt.date.fromisoformat(STICHTAG):%d.%m.%Y}', 'strategie': 'Heiße Zahlen (25)',
@@ -138,7 +165,8 @@ def main():
               'zahlen': ' '.join(str(int(last[f'z{k}'])) for k in range(1, 7)),
               'superzahl': '' if pd.isna(last.superzahl) else str(last.superzahl),
               'neu_seit_stichtag': len(live), 'modell': chosen, 'naechster_tipp_modell': ' '.join(map(str, nx)),
-              'naechste_superzahl_modell': nx_sz, 'naechste_ziehung': naechste_ziehung(last.datum),
+              'naechste_superzahl_modell': nx_sz, 'naechste_ziehung': nz,
+              'tipps': {k: {'zahlen': ' '.join(map(str, tp)), 'superzahl': st} for k, (tp, st) in tipps.items()},
               'training_p': round(tr['p_monte_carlo'], 4),
               'berechnet': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'simulationen': sims}]
     write('stand.json', stand, 'daten/' + CSV.name)

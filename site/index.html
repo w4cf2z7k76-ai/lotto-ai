@@ -41,6 +41,12 @@ html[data-theme=light] .card{box-shadow:0 4px 18px rgba(20,30,60,.06)}
 p{margin:0}
 .balls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 10px}
 .ball{width:clamp(42px,13vw,60px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:clamp(18px,5.4vw,25px);font-variant-numeric:tabular-nums;color:#1a1a1a;background:radial-gradient(circle at 34% 28%,#fff3a0 0 12%,var(--ball) 40%,#d9a800 100%);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.balls.sm{gap:5px;margin:6px 0 4px;flex-wrap:nowrap}
+.balls.sm .ball{width:clamp(30px,9.4vw,40px);font-size:clamp(13px,4vw,17px);box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.balls.sm .ball.sz{margin-left:4px}
+.tip3{padding:10px 0;border-top:1px solid var(--line)}
+.tip3:first-of-type{border-top:0}
+.tip3 b{font-size:15px}
 .ball.sz{color:#fff;background:radial-gradient(circle at 34% 28%,#ff9aa8 0 10%,var(--sz) 45%,#9e1328 100%);margin-left:6px}
 @media (prefers-reduced-motion:no-preference){.ball{animation:roll .5s cubic-bezier(.2,.8,.3,1.2) backwards}.ball:nth-child(2){animation-delay:.06s}.ball:nth-child(3){animation-delay:.12s}.ball:nth-child(4){animation-delay:.18s}.ball:nth-child(5){animation-delay:.24s}.ball:nth-child(6){animation-delay:.3s}.ball:nth-child(7){animation-delay:.36s}@keyframes roll{from{transform:translateY(-30px) rotate(-90deg);opacity:0}}}
 .date{text-align:center;font-size:15px}
@@ -111,8 +117,8 @@ details li{margin:6px 0}
         <p class="date" id="zDatum">–</p>
       </div>
       <div class="card">
-        <p class="mut" style="text-align:center" id="tipTitel">Tipp des Modells für die nächste Ziehung</p>
-        <div class="balls" id="tipBalls" aria-label="Tipp des Modells mit Superzahl"></div>
+        <p class="mut" style="text-align:center" id="tipTitel">Drei Tipps für die nächste Ziehung</p>
+        <div id="tipBalls" aria-label="Drei Tipps mit Superzahl"></div>
         <p class="mut" style="text-align:center;margin-top:8px" id="tipText">–</p>
       </div>
       <div class="card">
@@ -304,12 +310,19 @@ function drawBt() {
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawBt, 120); });
 
 function renderTip() {
-  const s = D.stand, sz = s.naechste_superzahl_modell ?? '';
-  $('#tipTitel').textContent = s.naechste_ziehung ? `Tipp des Modells für ${WT[['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(s.naechste_ziehung + 'T12:00:00').getDay()]] || ''}, ${datum(s.naechste_ziehung)}` : 'Tipp des Modells für die nächste Ziehung';
-  $('#tipBalls').innerHTML = String(s.naechster_tipp_modell).split(' ').map((n) => `<div class="ball">${esc(n)}</div>`).join('') + (sz !== '' ? `<div class="ball sz" title="Superzahl">${esc(sz)}</div>` : '');
-  const n = D.live.length, t = D.live.reduce((a, r) => a + r.treffer, 0), szt = D.live.reduce((a, r) => a + (r.sz_treffer || 0), 0);
-  const bilanz = n ? `Bisher ${n} Ziehung${n > 1 ? 'en' : ''}: Ø ${fmt(t / n, 2)} Richtige (Zufall 0,73), Superzahl ${szt}-mal getroffen.` : 'Die Trefferbilanz beginnt mit der nächsten Ziehung.';
-  $('#tipText').innerHTML = `Die 6 Zahlen, die in den letzten 25 Ziehungen am häufigsten kamen, dazu die häufigste Superzahl. <b>Test, keine Vorhersage:</b> Die Chance ist dieselbe wie bei jedem anderen Tipp (6 Richtige + Superzahl 1 zu 139.838.160). ${bilanz}`;
+  const s = D.stand, L = D.live, n = L.length;
+  const wt = s.naechste_ziehung ? WT[['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(s.naechste_ziehung + 'T12:00:00').getDay()]] : '';
+  $('#tipTitel').textContent = s.naechste_ziehung ? `Drei Tipps für ${wt}, ${datum(s.naechste_ziehung)}` : 'Drei Tipps für die nächste Ziehung';
+  const T = s.tipps || {heiss: {zahlen: s.naechster_tipp_modell, superzahl: s.naechste_superzahl_modell ?? ''}};
+  const info = {heiss: ['Heiße Zahlen', 'am häufigsten in den letzten 25 Ziehungen', ''],
+                kalt: ['Kalte Zahlen', 'am seltensten in den letzten 25 Ziehungen', 'kalt_'],
+                zufall: ['Zufallstipp', 'per Zufall, vor der Ziehung festgelegt', 'zufall_']};
+  $('#tipBalls').innerHTML = Object.keys(info).filter((k) => T[k]).map((k) => {
+    const [name, wie, pre] = info[k], t = T[k];
+    const bil = n ? ` · bisher Ø ${fmt(L.reduce((a, r) => a + (r[pre + 'treffer'] || 0), 0) / n, 2)} Richtige, SZ ${L.reduce((a, r) => a + (r[pre + 'sz_treffer'] || 0), 0)}×` : '';
+    return `<div class="tip3"><b>${name}</b> <small class="mut">${wie}${bil}</small><div class="balls sm">${String(t.zahlen).split(' ').map((z) => `<div class="ball">${esc(z)}</div>`).join('')}${t.superzahl !== '' ? `<div class="ball sz" title="Superzahl">${esc(t.superzahl)}</div>` : ''}</div></div>`;
+  }).join('');
+  $('#tipText').innerHTML = `<b>Test, keine Vorhersage:</b> Alle drei haben genau dieselbe Chance wie jeder andere Tipp (6 Richtige + Superzahl 1 zu 139.838.160, im Schnitt 0,73 Richtige). Nach jeder Ziehung zählt die App, welcher Tipp wie oft getroffen hat.`;
 }
 
 function renderLive() {
