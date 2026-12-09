@@ -1,0 +1,22 @@
+{
+  "n_ziehungen": 5070,
+  "von": "1955-10-09",
+  "bis": "2026-12-05",
+  "erwartung_je_zahl": 620.8163265306123,
+  "sd_je_zahl": 23.340908312081307,
+  "chi2": 51.75982905982906,
+  "p_chi2_asymptotisch_korrigiert": 0.1576110858793685,
+  "p_chi2_mc": 0.15760842391576085,
+  "min_p_holm_haeufigkeit": 0.21460298332162533,
+  "max_abs_z": 2.8783658532523044,
+  "p_max_abs_z_mc": 0.18246817531824683,
+  "gap_chi2_summe": 989.8547864862066,
+  "p_gap_summe_mc": 0.4053659463405366,
+  "min_p_holm_gap": 0.445891837161121,
+  "p_gap_max_einzel_mc": 0.3842361576384236,
+  "laengster_gap": 85.0,
+  "zahl_laengster_gap": 21,
+  "p_laengster_gap_mc": 0.3995960040399596,
+  "sims": 100000,
+  "seed": 20261209
+}

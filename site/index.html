@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="glass">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LOTTO AI – 6 aus 49</title>
+<meta name="claude:search" content="Mobile App im Liquid-Glass-Stil zur Statistik der Lottoziehungen 6 aus 49 seit 1955. Zeigt die letzte Ziehung als Kugeln, alle 49 Zahlen auf einem Tippschein, Zufallstests, einen Backtest der Strategie heiße Zahlen und einen Live-Test nach jeder neuen Ziehung. Untere Tab-Leiste wie in einer Handy-App, installierbar auf dem Homescreen. Analyse statt Vorhersage.">
+<meta name="theme-color" content="#161a35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LOTTO AI">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: ruhig, ehrlich, wie ein gut gemachtes Messinstrument in der Hosentasche
+   IDEA: der Lottoschein und die Ziehungskugeln, gelesen von einer Statistik-App
+   PICTURE: große gelbe Kugeln der letzten Ziehung; der 7×7-Tippschein als Wärmekarte
+   COLOUR and TYPE: Liquid Glass wie Wellen-Desk – Violett-Blau, Glas, Kugelgelb #ffd400, Superzahl-Rot; System-Schrift
+   LAYOUT: Kopfzeile, ein Tab im Vollbild, schwebende Glas-Tableiste unten */
+:root{--bg:#080a1c;--grad:radial-gradient(120% 60% at 0% 0%,#3b2a86 0%,rgba(8,10,28,0) 60%),radial-gradient(90% 55% at 100% 100%,#0c4a6e 0%,rgba(8,10,28,0) 60%),#080a1c;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--txt:#f5f7ff;--mut:#b4bcd6;--ok:#5ef0b4;--bad:#ff7a93;--acc:#b79cff;--tab:rgba(255,255,255,.10);--tabOn:rgba(255,255,255,.18);--tabAcc:#fff;--ball:#ffd400;--sz:#e5354f;--hot:#ff5c7a;--cold:#5aa8ff;--wait:#ffb000;--solid:#161a35}
+html[data-theme=midnight]{--bg:#0d1117;--grad:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--ok:#26a69a;--bad:#ef5350;--acc:#f0b90b;--tab:rgba(48,52,58,.82);--tabOn:rgba(20,22,26,.75);--tabAcc:#d9f99d;--solid:#161b22}
+html[data-theme=light]{--bg:#f4f5f9;--grad:#f4f5f9;--card:#fff;--line:#e1e4ea;--txt:#131722;--mut:#5d6474;--ok:#089981;--bad:#d81e3a;--acc:#2962ff;--tab:rgba(255,255,255,.92);--tabOn:rgba(41,98,255,.12);--tabAcc:#2962ff;--solid:#fff;--cold:#2b6fd6;--hot:#e0344f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--grad);background-attachment:fixed;color:var(--txt);font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+#app{min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px 8px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+header h1{font-size:19px;margin:0;letter-spacing:-.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+button,select{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,.cell:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pill{font-size:12px;border-radius:14px;padding:4px 10px;border:1px solid var(--line);white-space:nowrap;color:var(--mut)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:4px 12px calc(96px + env(safe-area-inset-bottom))}
+section.tab{display:grid;gap:12px}
+section.tab[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+html[data-theme=light] .card{box-shadow:0 4px 18px rgba(20,30,60,.06)}
+.card h2{font-size:16px;margin:0 0 6px}
+.mut{color:var(--mut);font-size:13px}
+p{margin:0}
+.balls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 10px}
+.ball{width:clamp(42px,13vw,60px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:clamp(18px,5.4vw,25px);font-variant-numeric:tabular-nums;color:#1a1a1a;background:radial-gradient(circle at 34% 28%,#fff3a0 0 12%,var(--ball) 40%,#d9a800 100%);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.ball.sz{color:#fff;background:radial-gradient(circle at 34% 28%,#ff9aa8 0 10%,var(--sz) 45%,#9e1328 100%);margin-left:6px}
+@media (prefers-reduced-motion:no-preference){.ball{animation:roll .5s cubic-bezier(.2,.8,.3,1.2) backwards}.ball:nth-child(2){animation-delay:.06s}.ball:nth-child(3){animation-delay:.12s}.ball:nth-child(4){animation-delay:.18s}.ball:nth-child(5){animation-delay:.24s}.ball:nth-child(6){animation-delay:.3s}.ball:nth-child(7){animation-delay:.36s}@keyframes roll{from{transform:translateY(-30px) rotate(-90deg);opacity:0}}}
+.date{text-align:center;font-size:15px}
+.verdict{font-size:17px;line-height:1.4}
+.verdict b{color:var(--ok)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:12px;color:var(--mut)}
+.seg{display:flex;background:rgba(0,0,0,.18);border-radius:22px;padding:3px;gap:3px}
+html[data-theme=light] .seg{background:#e9ecf3}
+.seg button{flex:1;border:none;background:none;border-radius:19px;font-size:13px;padding:6px 8px;min-height:40px}
+.seg button.on{background:var(--tabOn);color:var(--tabAcc);font-weight:600}
+.grid{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px auto 0;max-width:460px}
+.cell{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;font-variant-numeric:tabular-nums;background:var(--card)}
+.cell span{font-weight:700;font-size:clamp(14px,4.2vw,19px)}
+.cell small{position:absolute;bottom:2px;right:5px;font-size:10px;opacity:.85}
+.cell.sel{outline:2px solid var(--txt);outline-offset:1px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.detail{margin-top:12px;min-height:84px;font-size:14px}
+.detail b{font-size:16px}
+.list{display:grid}
+.row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .t{flex:1}
+.row .t small{display:block;color:var(--mut);font-size:12px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.tag.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.fig{position:relative;min-height:200px;margin:8px 0}
+.fig svg{display:block;width:100%}
+.fig text{fill:var(--mut);font-size:12px}
+.note{border-left:3px solid var(--wait);padding:8px 12px;font-size:13px;color:var(--mut);border-radius:0 12px 12px 0;background:rgba(255,176,0,.07)}
+.mini{display:flex;gap:4px;flex-wrap:wrap}
+.mini i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.1);border:1px solid var(--line)}
+html[data-theme=light] .mini i{background:#f0f2f7}
+.mini i.hit{background:var(--ball);color:#1a1a1a;border-color:transparent}
+.mini i.szm{background:var(--sz);color:#fff;border-color:transparent}
+.empty{text-align:center;padding:18px 8px;color:var(--mut);font-size:14px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
+details li{margin:6px 0}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.themes button{border-radius:16px;font-size:13px}
+.themes button.on{border-color:var(--acc);color:var(--acc)}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;max-width:520px;margin:0 auto calc(max(8px,env(safe-area-inset-bottom) - 8px));margin-left:max(12px,calc(50% - 260px));margin-right:max(12px,calc(50% - 260px));padding:5px;border-radius:32px;background:var(--tab);border:1px solid var(--line);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:none;border-radius:26px;padding:6px 2px 5px;font-size:11px;min-width:0;min-height:52px}
+#tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tabbar button.on{background:var(--tabOn);color:var(--tabAcc)}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>LOTTO AI <small id="hStand">Lade Daten …</small></h1>
+    <span class="pill" id="hPill">–</span>
+  </header>
+
+  <main>
+    <section class="tab" id="ziehung">
+      <div class="card">
+        <p class="mut" style="text-align:center">Letzte Ziehung 6 aus 49</p>
+        <div class="balls" id="balls" aria-label="Gezogene Zahlen und Superzahl"></div>
+        <p class="date" id="zDatum">–</p>
+      </div>
+      <div class="card">
+        <p class="verdict" id="verdict">Die Analyse wird geladen …</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="kZ">–</b><span>Ziehungen seit 1955</span></div>
+        <div class="kpi"><b id="kT">–</b><span>Tests auffällig</span></div>
+        <div class="kpi"><b id="kL">–</b><span>Live-Treffer Ø</span></div>
+      </div>
+      <p class="mut" style="text-align:center">Analyse, keine Vorhersage. Jede Ziehung ist unabhängig; kein Verfahren erhöht die Gewinnchance.</p>
+    </section>
+
+    <section class="tab" id="zahlen" hidden>
+      <div class="card">
+        <h2>Alle 49 Zahlen</h2>
+        <div class="seg" role="tablist" aria-label="Ansicht">
+          <button class="on" data-mode="z">Häufigkeit</button>
+          <button data-mode="seit">Pause</button>
+        </div>
+        <p class="mut" id="gridText" style="margin-top:8px"></p>
+        <div class="grid" id="grid" role="img" aria-label="Tippschein mit 49 Feldern"></div>
+        <div class="legend" id="legend"></div>
+        <div class="detail" id="detail"><p class="mut">Tippe auf eine Zahl für Details.</p></div>
+      </div>
+    </section>
+
+    <section class="tab" id="tests" hidden>
+      <div class="card">
+        <h2>Zufallstests</h2>
+        <p class="mut">Jeder Test vergleicht die echten Ziehungen mit 100.000 simulierten fairen Ziehungsreihen. Erst ein p-Wert unter 0,05 gälte als auffällig, und bei vielen Tests ist selbst das ab und zu reiner Zufall.</p>
+        <div class="list" id="testList" style="margin-top:6px"></div>
+      </div>
+    </section>
+
+    <section class="tab" id="backtest" hidden>
+      <div class="card">
+        <h2>Bringen heiße Zahlen mehr Treffer?</h2>
+        <p class="mut">Ein Zufallstipp trifft im Schnitt 0,735 von 6 Zahlen. Die Strategie „6 häufigste Zahlen der letzten 25 Ziehungen“ wurde 2016–2020 ausgewählt und danach nur noch geprüft. Linie = 95-%-Spanne.</p>
+        <div class="fig" id="btFig" role="img" aria-label="Durchschnittliche Treffer je Tipp mit 95-Prozent-Spanne im Vergleich zum Zufallswert"></div>
+        <div class="list" id="btList"></div>
+        <p class="note" style="margin-top:10px">Im Training 1955–2015 brachte dieselbe Strategie keinen Vorteil. Ein Effekt, der nur in manchen Zeiträumen auftaucht, ist kein stabiles Muster.</p>
+      </div>
+      <div class="card">
+        <h2>Live-Test</h2>
+        <p class="mut">Vor jeder Ziehung wird der Tipp der Strategie festgehalten und danach gezählt. Das ist ein ehrlicher Test, aber ausdrücklich keine Empfehlung.</p>
+        <p style="margin-top:10px">Vermerkter Tipp für die nächste Ziehung:</p>
+        <div class="mini" id="nextTip" style="margin-top:6px"></div>
+        <div class="list" id="liveList" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section class="tab" id="verlauf" hidden>
+      <div class="card">
+        <h2>Letzte Ziehungen</h2>
+        <div class="list" id="histList"></div>
+        <button id="more" style="width:100%;margin-top:10px">Mehr anzeigen</button>
+      </div>
+      <div class="card">
+        <h2>Design</h2>
+        <div class="themes" id="themes">
+          <button data-th="glass">Liquid Glass</button>
+          <button data-th="midnight">Midnight</button>
+          <button data-th="light">Hell</button>
+        </div>
+      </div>
+      <div class="card">
+        <details>
+          <summary>So wird gerechnet</summary>
+          <ul>
+            <li>Daten: alle 6-aus-49-Ziehungen seit 09.10.1955 aus zwei unabhängigen öffentlichen Archiven, abgeglichen und stichprobenartig mit lotto.de geprüft.</li>
+            <li>Nach jeder Ziehung (Donnerstag und Sonntag früh) werden neue Zahlen geholt. Übernommen wird nur, wenn alle alten Ziehungen in der Quelle unverändert stehen. Danach wird alles neu gerechnet.</li>
+            <li>Häufigkeit: Chi²-Test über alle 49 Zahlen, Einzelzahlen mit z-Wert und Holm-Korrektur. Pausen: Abstände zwischen zwei Auftritten einer Zahl.</li>
+            <li>Backtest: Jede Strategie sieht nur Ziehungen vor ihrem Tipp. Auswahl 2016–2020, Test 2021–2025, Final 2026, danach Live-Test.</li>
+            <li>Altes Mittwochslotto vor 2000 ist nicht enthalten.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabbar">
+    <button data-tab="ziehung" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Ziehung</button>
+    <button data-tab="zahlen"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>Zahlen</button>
+    <button data-tab="tests"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Tests</button>
+    <button data-tab="backtest"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-7"/></svg>Backtest</button>
+    <button data-tab="verlauf"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>Verlauf</button>
+  </nav>
+</div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (x, d) => x == null || !isFinite(x) ? '–' : Number(x).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const datum = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-'); return `${d}.${m}.${y}`; };
+const WT = {Mo:'Montag',Di:'Dienstag',Mi:'Mittwoch',Do:'Donnerstag',Fr:'Freitag',Sa:'Samstag',So:'Sonntag'};
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } };
+const D = {};
+let mode = 'z', sel = null, shown = 20;
+
+// Design
+function theme(k) { document.documentElement.dataset.theme = k; store('lottoai_theme', k); document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.th === k)); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--solid').trim(); }
+theme(store('lottoai_theme') || 'glass');
+document.querySelectorAll('#themes button').forEach((b) => b.addEventListener('click', () => theme(b.dataset.th)));
+
+// Tabs
+function openTab(id) {
+  if (!document.getElementById(id)) id = 'ziehung';
+  document.querySelectorAll('section.tab').forEach((s) => { s.hidden = s.id !== id; });
+  document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  window.scrollTo(0, 0);
+  if (id === 'backtest') drawBt();
+}
+document.querySelectorAll('#tabbar button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
+window.addEventListener('hashchange', () => openTab(location.hash.slice(1)));
+
+// Daten laden
+const get = (f) => fetch('daten/' + f, {cache: 'no-store'}).then((r) => { if (!r.ok) throw new Error(f); return f.endsWith('.csv') ? r.text() : r.json(); });
+function csv(t) { const L = t.trim().split(/\r?\n/), h = L[0].split(','); return L.slice(1).map((l) => { const c = l.split(','), o = {}; h.forEach((k, i) => { o[k] = c[i]; }); return o; }); }
+
+Promise.all(['stand.json', 'je_zahl.json', 'tests.json', 'backtest.json', 'live.json'].map(get)).then(([s, j, t, b, l]) => {
+  D.stand = s.rows[0]; D.zahl = j.rows; D.tests = t.rows; D.bt = b.rows; D.live = l.rows;
+  renderAll();
+}).catch(() => { $('#hStand').textContent = 'Daten konnten nicht geladen werden'; $('#verdict').innerHTML = '<span class="err">Die Daten konnten nicht geladen werden. Bitte später erneut öffnen.</span>'; });
+get('ziehungen.csv').then((t) => { D.hist = csv(t).reverse(); renderHist(); }).catch(() => { $('#histList').innerHTML = '<p class="empty err">Verlauf konnte nicht geladen werden.</p>'; });
+
+function renderAll() {
+  const s = D.stand, auff = D.tests.filter((x) => x.p < 0.05).length;
+  $('#hStand').textContent = `Stand ${datum(s.bis)} · neu berechnet ${new Date(s.berechnet).toLocaleDateString('de-DE')}`;
+  const pill = $('#hPill'); pill.textContent = auff ? `${auff} auffällig` : 'Fairer Zufall'; pill.classList.toggle('ok', !auff);
+  $('#balls').innerHTML = String(s.zahlen).split(' ').map((n) => `<div class="ball">${esc(n)}</div>`).join('') + (s.superzahl !== '' ? `<div class="ball sz" title="Superzahl">${esc(s.superzahl)}</div>` : '');
+  $('#zDatum').textContent = `${WT[s.wochentag] || s.wochentag}, ${datum(s.bis)}` + (s.superzahl !== '' ? ' · rot: Superzahl' : '');
+  $('#verdict').innerHTML = auff === 0
+    ? `Nach <b>${fmt(s.ziehungen, 0)}</b> Ziehungen ist keiner der ${D.tests.length} Zufallstests auffällig. Die Zahlen verhalten sich wie <b>fairer Zufall</b>, und „heiße“ Zahlen bringen keinen stabilen Vorteil.`
+    : `Nach ${fmt(s.ziehungen, 0)} Ziehungen sind ${auff} von ${D.tests.length} Zufallstests auffällig (p < 0,05). Bei so vielen Tests kann das Zufall sein; die nächsten Ziehungen zeigen, ob es bleibt.`;
+  $('#kZ').textContent = fmt(s.ziehungen, 0);
+  $('#kT').textContent = `${auff} / ${D.tests.length}`;
+  const lv = D.live.length ? D.live.reduce((a, r) => a + r.treffer, 0) / D.live.length : null;
+  $('#kL').textContent = lv == null ? '–' : fmt(lv, 2);
+  renderGrid(); renderTests(); renderBt(); renderLive();
+}
+
+// Tippschein
+const col = (r) => {
+  if (mode === 'z') { const t = Math.max(-1, Math.min(1, r.z / 3)); return t >= 0 ? `color-mix(in srgb, var(--hot) ${Math.round(t * 80)}%, var(--card))` : `color-mix(in srgb, var(--cold) ${Math.round(-t * 80)}%, var(--card))`; }
+  return `color-mix(in srgb, var(--wait) ${Math.round(Math.min(1, r.ziehungen_seit / 40) * 85)}%, var(--card))`;
+};
+function renderGrid() {
+  $('#gridText').textContent = mode === 'z'
+    ? 'Rot: öfter gezogen als erwartet, blau: seltener. Die kleine Zahl ist der z-Wert. Erst ab etwa ±3 wäre eine einzelne Zahl ungewöhnlich.'
+    : 'Je kräftiger, desto länger fehlt die Zahl. Eine lange Pause macht keine Zahl „fällig“: Jede hat bei jeder Ziehung dieselbe Chance von 6 zu 49.';
+  $('#grid').innerHTML = D.zahl.map((r) => `<button class="cell${sel === r.zahl ? ' sel' : ''}" data-z="${r.zahl}" style="background:${col(r)};min-height:0;padding:0;border-radius:12px" aria-label="Zahl ${r.zahl}"><span>${r.zahl}</span><small>${mode === 'z' ? fmt(r.z, 1) : r.ziehungen_seit}</small></button>`).join('');
+  $('#legend').innerHTML = mode === 'z'
+    ? '<span><i style="background:var(--cold)"></i>seltener</span><span><i style="background:var(--card)"></i>wie erwartet</span><span><i style="background:var(--hot)"></i>öfter</span>'
+    : '<span><i style="background:var(--card)"></i>kürzlich gezogen</span><span><i style="background:var(--wait)"></i>40+ Ziehungen her</span>';
+  document.querySelectorAll('#grid .cell').forEach((c) => c.addEventListener('click', () => { sel = +c.dataset.z; renderGrid(); }));
+  const r = D.zahl.find((x) => x.zahl === sel);
+  $('#detail').innerHTML = r ? `<b>Zahl ${r.zahl}</b><br>${fmt(r.anzahl, 0)}-mal gezogen, erwartet ${fmt(r.erwartet, 0)} (z = ${fmt(r.z, 2)}, p nach Holm ${fmt(r.p_holm, 2)})<br>Zuletzt am ${datum(r.zuletzt)}, vor ${r.ziehungen_seit} Ziehungen · längste Pause ${r.laengste_pause} Ziehungen`
+    : '<p class="mut">Tippe auf eine Zahl für Details.</p>';
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b)); if (D.zahl) renderGrid(); }));
+
+function renderTests() {
+  $('#testList').innerHTML = D.tests.map((t) => `<div class="row"><div class="t">${esc(t.test)}<small>${t.wert == null ? '' : 'Wert ' + fmt(t.wert, 2) + ' · '}p = ${fmt(t.p, 3)}</small></div><span class="tag ${t.p < 0.05 ? 'bad' : 'ok'}">${esc(t.bewertung)}</span></div>`).join('');
+}
+
+function renderBt() {
+  $('#btList').innerHTML = D.bt.map((r) => `<div class="row"><div class="t">${esc(r.abschnitt)} · ${esc(r.strategie)}<small>${fmt(r.ziehungen, 0)} Ziehungen · p = ${fmt(r.p, 3)}</small></div><div class="v"><b>${fmt(r.mittel, 3)}</b><br><small class="mut">Treffer Ø</small></div></div>`).join('');
+  drawBt();
+}
+function drawBt() {
+  const el = $('#btFig'); if (!D.bt || el.offsetParent === null) return;
+  const rows = D.bt.filter((r) => r.ki_unten != null), W = el.clientWidth, rowH = 40, mt = 26, mb = 26, H = mt + mb + rows.length * rowH, lw = Math.min(W * 0.42, 150);
+  const lo = Math.min(0.5, ...rows.map((r) => r.ki_unten)), hi = Math.max(1.05, ...rows.map((r) => r.ki_oben));
+  const x = (v) => lw + (v - lo) / (hi - lo) * (W - lw - 12), exp = rows.length ? rows[0].erwartet : 0.7347;
+  const ticks = [0.5, 0.75, 1].filter((v) => v >= lo && v <= hi);
+  const lab = (r) => `${r.abschnitt.replace('Test ', '').replace('Final ', '')} · ${r.strategie.startsWith('Heiß') ? 'heiß' : 'Zufall'}`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">
+    ${ticks.map((v) => `<text x="${x(v)}" y="${H - 6}" text-anchor="middle">${fmt(v, 2)}</text>`).join('')}
+    <line x1="${x(exp)}" x2="${x(exp)}" y1="${mt - 6}" y2="${H - mb}" stroke="var(--mut)" stroke-dasharray="4 3"/>
+    <text x="${x(exp)}" y="${mt - 10}" text-anchor="middle">Zufall ${fmt(exp, 3)}</text>
+    ${rows.map((r, i) => { const y = mt + i * rowH + rowH / 2, c = r.strategie.startsWith('Heiß') ? 'var(--ball)' : 'var(--acc)';
+      return `<text x="${lw - 10}" y="${y + 4}" text-anchor="end">${esc(lab(r))}</text><line x1="${x(r.ki_unten)}" x2="${x(r.ki_oben)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="${x(r.mittel)}" cy="${y}" r="7" fill="${c}" stroke="var(--solid)" stroke-width="2"/>`; }).join('')}
+  </svg>`;
+}
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawBt, 120); });
+
+function renderLive() {
+  $('#nextTip').innerHTML = String(D.stand.naechster_tipp_modell).split(' ').map((n) => `<i>${esc(n)}</i>`).join('');
+  $('#liveList').innerHTML = D.live.length ? D.live.slice().reverse().map((r) => {
+    const g = new Set(String(r.gezogen).split(' '));
+    return `<div class="row"><div class="t">${datum(r.datum)}<div class="mini" style="margin-top:4px">${String(r.tipp).split(' ').map((n) => `<i class="${g.has(n) ? 'hit' : ''}">${esc(n)}</i>`).join('')}</div></div><div class="v"><b>${r.treffer}</b><br><small class="mut">Treffer</small></div></div>`;
+  }).join('') : '<p class="empty">Noch keine Ziehung seit dem Start am 05.12.2026. Die erste Zeile erscheint nach der nächsten Ziehung.</p>';
+}
+
+function renderHist() {
+  const rows = D.hist.slice(0, shown);
+  $('#histList').innerHTML = rows.map((r) => `<div class="row"><div class="t">${esc(WT[r.wochentag] || r.wochentag)}, ${datum(r.datum)}<div class="mini" style="margin-top:4px">${[r.z1, r.z2, r.z3, r.z4, r.z5, r.z6].map((n) => `<i class="hit">${esc(n)}</i>`).join('')}${r.superzahl ? `<i class="szm">${esc(r.superzahl)}</i>` : ''}</div></div></div>`).join('');
+  $('#more').hidden = shown >= D.hist.length;
+}
+$('#more').addEventListener('click', () => { shown += 30; renderHist(); });
+
+openTab(location.hash.slice(1) || 'ziehung');
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {} }
+}
+</script>
+</body>
+</html>

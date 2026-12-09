@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+zufallstests/ergebnisse/mc.npz
+*.csv.vorher

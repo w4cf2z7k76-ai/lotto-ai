@@ -1,0 +1,56 @@
+{
+"rows": [
+{
+"abschnitt": "Test 2021–2025",
+"strategie": "Heiße Zahlen (25)",
+"ziehungen": 522,
+"mittel": 0.8027,
+"erwartet": 0.7347,
+"ki_unten": 0.7375,
+"ki_oben": 0.8679,
+"p": 0.0205
+},
+{
+"abschnitt": "Test 2021–2025",
+"strategie": "Zufallstipp",
+"ziehungen": 522,
+"mittel": 0.6437,
+"erwartet": 0.7347,
+"ki_unten": 0.5785,
+"ki_oben": 0.7089,
+"p": 0.9969
+},
+{
+"abschnitt": "Final 2026",
+"strategie": "Heiße Zahlen (25)",
+"ziehungen": 97,
+"mittel": 0.8351,
+"erwartet": 0.7347,
+"ki_unten": 0.6838,
+"ki_oben": 0.9863,
+"p": 0.0967
+},
+{
+"abschnitt": "Final 2026",
+"strategie": "Zufallstipp",
+"ziehungen": 97,
+"mittel": 0.7526,
+"erwartet": 0.7347,
+"ki_unten": 0.6013,
+"ki_oben": 0.9038,
+"p": 0.4084
+}
+],
+"meta": [
+{
+"label": "analyse.py",
+"value": "\"\"\"Rechnet die LOTTO-AI-Analyse neu und schreibt die Datendateien der App nach app/daten/.\n\nNutzt die bestehenden Skripte unverändert:\n  zufallstests/zufallstests.py  (Häufigkeiten, Chi², Abstände, Monte Carlo)\n  backtest/run_backtest.py      (Walk-forward heiße Zahlen, feste Zeiträume)\nNeu hier: Live-Test – das im Backtest gewählte Modell (heiss_25) tippt jede Ziehung\nnach dem Stichtag 05.12.2026 nur aus der Vergangenheit; so wächst ein echter Test.\n\nAufruf: python3 -I analyse.py [--sims 100000] [--nur-app  (nur App-Dateien aus vorhandenen Ergebnissen)]\n\"\"\"\nimport json, os, shutil, subprocess, sys, datetime as dt\nfrom pathlib import Path\n\nROOT = Path('/mnt/project-files')\nCSV = ROOT / 'daten/lotto_6aus49_1955-2026.csv'\nOUT = ROOT / 'app/daten'\nSTICHTAG = '2026-12-05'   # letzte Ziehung vor dem Bau der App; danach beginnt der Live-Test\nsys.path.insert(0, str(ROOT / 'backtest'))\nimport numpy as np, pandas as pd\nfrom lotto_backtest import data, models, stats\n\n\ndef code_meta(inputs):\n    return [{'label': 'analyse.py', 'value': Path(__file__).read_text(), 'type': 'code', 'lang': 'python'},\n            {'label': 'Eingabe', 'value': inputs}]\n\n\ndef write(name, rows, inputs):\n    json.dump({'rows': rows, 'meta': code_meta(inputs)}, open(OUT / name, 'w'), ensure_ascii=False, indent=0)\n\n\ndef num(x):\n    x = float(x)\n    return None if np.isnan(x) else x\n\n\ndef main():\n    sims = int(sys.argv[sys.argv.index('--sims') + 1]) if '--sims' in sys.argv else 100000\n    OUT.mkdir(parents=True, exist_ok=True)\n    py = sys.executable\n    zt = ROOT / 'zufallstests'\n    if '--nur-app' not in sys.argv:\n      subprocess.run([py, '-I', str(zt / 'zufallstests.py'), str(CSV), str(zt / 'ergebnisse'),\n                    '--sims', str(sims), '--seed', '20261209'], check=True)\n      subprocess.run([py, '-I', str(zt / 'grafiken.py'), str(zt / 'ergebnisse')], check=True)\n      # ohne -I: run_backtest.py importiert sein Paket aus dem eigenen Ordner\n      subprocess.run([py, str(ROOT / 'backtest/run_backtest.py'), '--csv', str(CSV),\n                    '--out', str(ROOT / 'backtest/ergebnisse')], check=True, cwd=str(ROOT / 'backtest'))\n\n    df = data.load_draws(str(CSV))\n    raw = pd.read_csv(CSV, dtype={'superzahl': 'string'})\n    m = data.to_matrix(df)\n    n = len(df)\n    erg = json.load(open(zt / 'ergebnisse/ergebnis.json'))\n    jz = pd.read_csv(zt / 'ergebnisse/je_zahl.csv')\n\n    # je Zahl\n    rows = []\n    for _, r in jz.iterrows():\n        z = int(r.zahl)\n        idx = np.where(m[:, z - 1] == 1)[0]\n        rows.append({'zahl': z, 'anzahl': int(r.anzahl), 'erwartet': round(erg['erwartung_je_zahl'], 1),\n                     'z': round(r.z, 3), 'p_holm': round(r.p_holm, 4),\n                     'zuletzt': df.datum.iloc[idx[-1]].strftime('%Y-%m-%d'),\n                     'ziehungen_seit': int(n - 1 - idx[-1]),\n                     'laengste_pause': int(r.laengster_gap), 'p_laengste_pause': round(r.p_laengster_gap_mc, 4)})\n    write('je_zahl.json', rows, 'zufallstests/ergebnisse/je_zahl.csv + daten/' + CSV.name)\n\n    # Tests\n    def bew(p):\n        return 'unauffällig' if p >= 0.05 else 'auffällig (p < 0,05)'\n    t = [\n        ('haeufigkeit', 'Häufigkeiten aller 49 Zahlen (Chi², Monte Carlo)', erg['chi2'], erg['p_chi2_mc']),\n        ('einzelzahl', 'Stärkste Einzelzahl (max. |z|, Monte Carlo)', erg['max_abs_z'], erg['p_max_abs_z_mc']),\n        ('einzelzahl_holm', 'Einzelzahlen, Holm-korrigiert (kleinstes p)', None, erg['min_p_holm_haeufigkeit']),\n        ('abstaende', 'Abstände zwischen Auftritten (Summe Chi², Monte Carlo)', erg['gap_chi2_summe'], erg['p_gap_summe_mc']),\n        ('laengste_pause', f\"Längste Pause: {int(erg['laengster_gap'])} Ziehungen (Zahl {erg['zahl_laengster_gap']})\", erg['laengster_gap'], erg['p_laengster_gap_mc']),\n    ]\n    trows = [{'id': i, 'test': name, 'wert': None if w is None else round(w, 2), 'p': round(p, 4), 'bewertung': bew(p)} for i, name, w, p in t]\n    for _, r in pd.read_csv(zt / 'ergebnisse/zeitraeume.csv').iterrows():\n        trows.append({'id': 'zeitraum_' + r.zeitraum, 'test': f'Häufigkeiten {r.zeitraum} ({int(r.ziehungen)} Ziehungen)',\n                      'wert': round(r.chi2, 2), 'p': round(r.p_korrigiert, 4), 'bewertung': bew(r.p_korrigiert)})\n    write('tests.json', trows, f'zufallstests/ergebnisse/ergebnis.json, zeitraeume.csv ({sims} Simulationen, Seed 20261209)')\n\n    # Backtest\n    bt = json.load(open(ROOT / 'backtest/ergebnisse/ergebnisse.json'))\n    chosen = bt['gewaehlt']\n    namen = {'test': 'Test 2021–2025', 'final_2026': 'Final 2026'}\n    brows = []\n    for key, v in bt['test'].items():\n        per, strat = key.split('|')\n        brows.append({'abschnitt': namen[per], 'strategie': 'Heiße Zahlen (25)' if strat == chosen else 'Zufallstipp',\n                      'ziehungen': v['n_ziehungen'], 'mittel': round(v['mittel_treffer'], 4), 'erwartet': round(v['erwartet'], 4),\n                      'ki_unten': round(v['ki95_unten'], 4), 'ki_oben': round(v['ki95_oben'], 4), 'p': round(v['p_einseitig'], 4)})\n    tr = bt['training']\n    # Live-Test\n    window = int(chosen.split('_')[1])\n    strat = models.HotNumbers(window)\n    live = []\n    for i in np.where(df.datum > pd.Timestamp(STICHTAG))[0]:\n        tipp = strat.predict(m[:i])\n        gez = df.loc[i, ['z1', 'z2', 'z3', 'z4', 'z5', 'z6']].astype(int).tolist()\n        live.append({'datum': df.datum.iloc[i].strftime('%Y-%m-%d'), 'tipp': ' '.join(map(str, tipp)),\n                     'gezogen': ' '.join(map(str, gez)), 'treffer': int(len(set(tipp) & set(gez)))})\n    nx = strat.predict(m)\n    if live:\n        v = stats.evaluate_hits(np.array([r['treffer'] for r in live]))\n        brows.append({'abschnitt': f'Live seit {dt.date.fromisoformat(STICHTAG):%d.%m.%Y}', 'strategie': 'Heiße Zahlen (25)',\n                      'ziehungen': len(live), 'mittel': round(v['mittel_treffer'], 4), 'erwartet': round(v['erwartet'], 4),\n                      'ki_unten': num(round(v['ki95_unten'], 4)), 'ki_oben': num(round(v['ki95_oben'], 4)), 'p': num(round(v['p_einseitig'], 4))})\n    write('backtest.json', brows, 'backtest/ergebnisse/ergebnisse.json + Live-Rechnung')\n    write('live.json', live, f'Modell {chosen}, je Ziehung nur Vergangenheit; Stichtag {STICHTAG}')\n\n    last = raw.iloc[-1]\n    stand = [{'ziehungen': n, 'von': raw.datum.iloc[0], 'bis': last.datum, 'wochentag': last.wochentag,\n              'zahlen': ' '.join(str(int(last[f'z{k}'])) for k in range(1, 7)),\n              'superzahl': '' if pd.isna(last.superzahl) else str(last.superzahl),\n              'neu_seit_stichtag': len(live), 'modell': chosen, 'naechster_tipp_modell': ' '.join(map(str, nx)),\n              'training_p': round(tr['p_monte_carlo'], 4),\n              'berechnet': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'simulationen': sims}]\n    write('stand.json', stand, 'daten/' + CSV.name)\n    shutil.copy(CSV, OUT / 'ziehungen.csv')\n    print('fertig:', n, 'Ziehungen bis', last.datum, '| live', len(live))\n\n\nif __name__ == '__main__':\n    main()\n",
+"type": "code",
+"lang": "python"
+},
+{
+"label": "Eingabe",
+"value": "backtest/ergebnisse/ergebnisse.json + Live-Rechnung"
+}
+]
+}
