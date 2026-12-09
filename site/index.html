@@ -108,6 +108,9 @@ details li{margin:6px 0}
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;max-width:520px;margin:0 auto calc(max(8px,env(safe-area-inset-bottom) - 8px));margin-left:max(12px,calc(50% - 260px));margin-right:max(12px,calc(50% - 260px));padding:5px;border-radius:32px;background:var(--tab);border:1px solid var(--line);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 8px 28px rgba(0,0,0,.35)}
 #tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:none;border-radius:26px;padding:6px 2px 5px;font-size:11px;min-width:0;min-height:52px}
 #tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tabbar button{position:relative}
+#tabbar .dot{position:absolute;top:5px;right:calc(50% - 16px);width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid var(--solid)}
+#tabbar .dot[hidden]{display:none}
 #tabbar button.on{background:var(--tabOn);color:var(--tabAcc)}
 .err{color:var(--bad)}
 #warn{margin:0 12px 8px;max-width:696px;border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card));font-size:14px;display:grid;gap:6px}
@@ -196,11 +199,15 @@ details li{margin:6px 0}
       </div>
     </section>
 
-    <section class="tab" id="verlauf" hidden>
+    <section class="tab" id="status" hidden>
       <div class="card">
         <h2>Systemstatus</h2>
-        <div class="list" id="sysList"><p class="empty">Wird geladen …</p></div>
+        <p class="mut">Zeigt, ob die automatische Aktualisierung auf GitHub geklappt hat, ob die Daten aktuell sind und ob in der App Fehler aufgetreten sind. Bei einem Problem bekommt dieser Reiter einen roten Punkt.</p>
+        <div class="list" id="sysList" style="margin-top:6px"><p class="empty">Wird geladen …</p></div>
       </div>
+    </section>
+
+    <section class="tab" id="verlauf" hidden>
       <div class="card">
         <h2>Letzte Ziehungen</h2>
         <div class="list" id="histList"></div>
@@ -228,6 +235,7 @@ details li{margin:6px 0}
     <button data-tab="zahlen"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>Zahlen</button>
     <button data-tab="tests"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Tests</button>
     <button data-tab="backtest"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-7"/></svg>Backtest</button>
+    <button data-tab="status"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Status<i class="dot" id="statusDot" hidden></i></button>
     <button data-tab="verlauf"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>Verlauf</button>
   </nav>
 </div>
@@ -250,6 +258,7 @@ function zeigeFehler() {
   Object.entries(FEHLER.daten).forEach(([sp, t]) => { if (t) z.push(`<b>Daten ${SPIELE[sp].name}:</b> ${esc(t)}`); });
   if (FEHLER.veraltet[SP]) z.push(FEHLER.veraltet[SP]);
   FEHLER.app.slice(-3).forEach((t) => z.push(`<b>Fehler in der App:</b> ${esc(t)}`));
+  const dot = $('#statusDot'); if (dot) dot.hidden = !z.length;
   const w = $('#warn'); w.hidden = !z.length; w.innerHTML = z.map((x) => `<div>⚠️ ${x}</div>`).join('');
   if (typeof renderSys === 'function') renderSys();
 }
