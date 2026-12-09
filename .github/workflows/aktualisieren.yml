@@ -2,8 +2,9 @@ name: Ziehungen holen und App veröffentlichen
 
 on:
   schedule:
-    # Ziehungen: Mi + Sa abends. Abruf am Folgetag 06:17 UTC, Ersatzlauf 18:17 UTC.
-    - cron: '17 6,18 * * 4,0'
+    # 6 aus 49: Mi + Sa abends, Eurojackpot: Di + Fr abends.
+    # Abruf am Folgetag 06:17 UTC, Ersatzlauf 18:17 UTC (Mi, Do, Sa, So).
+    - cron: '17 6,18 * * 3,4,6,0'
   workflow_dispatch:
     inputs:
       neu_rechnen:
@@ -39,24 +40,34 @@ jobs:
         run: |
           python3 -I app/aktualisieren.py daten/lotto_6aus49_1955-2026.csv | tee holen.log
           echo "neu=$(tail -n1 holen.log | sed 's/NEU=//')" >> "$GITHUB_OUTPUT"
-      - name: Analyse neu rechnen
+      - name: Neue Eurojackpot-Ziehungen holen und abgleichen
+        id: ej
+        run: |
+          python3 -I app/ej_aktualisieren.py daten/eurojackpot_2012-2026.csv | tee ej.log
+          echo "neu=$(tail -n1 ej.log | sed 's/NEU=//')" >> "$GITHUB_OUTPUT"
+      - name: Analyse 6 aus 49 neu rechnen
         if: steps.holen.outputs.neu != '0' || inputs.neu_rechnen
         run: python3 -I app/analyse.py
+      - name: Analyse Eurojackpot neu rechnen
+        if: steps.ej.outputs.neu != '0' || inputs.neu_rechnen
+        run: python3 -I app/ej_analyse.py
       - name: Ergebnis speichern
-        if: steps.holen.outputs.neu != '0' || inputs.neu_rechnen
+        id: speichern
+        if: steps.holen.outputs.neu != '0' || steps.ej.outputs.neu != '0' || inputs.neu_rechnen
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A daten site/daten zufallstests/ergebnisse backtest/ergebnisse
-          NEU_DATEN=$(grep '^neu:' holen.log | cut -c6-15 | paste -sd, - || true)
+          echo "geaendert=1" >> "$GITHUB_OUTPUT"
+          NEU_DATEN=$( (grep '^neu:' holen.log | cut -c6-15 | sed 's/^/6aus49 /'; grep '^neu:' ej.log | cut -c6-15 | sed 's/^/EJ /') | paste -sd, - || true)
           git diff --cached --quiet || git commit -m "Aktualisiert: ${NEU_DATEN:-Analyse neu gerechnet}"
           git push
     outputs:
-      neu: ${{ steps.holen.outputs.neu }}
+      geaendert: ${{ steps.speichern.outputs.geaendert }}
 
   veroeffentlichen:
     needs: aktualisieren
-    if: always() && (github.event_name == 'push' || (needs.aktualisieren.result == 'success' && (needs.aktualisieren.outputs.neu != '0' || inputs.neu_rechnen)))
+    if: always() && (github.event_name == 'push' || (needs.aktualisieren.result == 'success' && needs.aktualisieren.outputs.geaendert == '1'))
     runs-on: ubuntu-latest
     environment:
       name: github-pages

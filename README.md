@@ -1,4 +1,4 @@
-# LOTTO AI – 6 aus 49
+# LOTTO AI – 6 aus 49 und Eurojackpot
 
 Statistik zu jeder 6-aus-49-Ziehung seit 1955: Zufallstests, Backtest der Strategie „heiße Zahlen“
 und ein Live-Test, der mit jeder neuen Ziehung wächst. **Analyse, keine Vorhersage:** Bisher zeigt
@@ -7,20 +7,23 @@ nichts, dass die Ziehungen vom fairen Zufall abweichen, und kein Tipp schlägt e
 **App:** https://w4cf2z7k76-ai.github.io/lotto-ai/ (auf dem Handy über „Zum Home-Bildschirm“ installierbar)
 
 ## Automatische Aktualisierung
-Der Workflow `.github/workflows/aktualisieren.yml` läuft donnerstags und sonntags (06:17 und 18:17 UTC),
-also nach den Ziehungen am Mittwoch und Samstag:
+Der Workflow `.github/workflows/aktualisieren.yml` läuft mittwochs, donnerstags, samstags und sonntags
+(06:17 und 18:17 UTC), also nach den Ziehungen (6 aus 49: Mi + Sa, Eurojackpot: Di + Fr):
 
 1. `app/aktualisieren.py` holt das Archiv von [daowa89/lottery-archive](https://github.com/daowa89/lottery-archive),
    prüft, dass alle vorhandenen Ziehungen dort exakt gleich stehen (sonst Abbruch ohne Änderung), und hängt neue an.
 2. Nur bei neuen Ziehungen: `app/analyse.py` rechnet alles neu (100.000 Simulationen, ~2 Min.)
    und schreibt die App-Daten nach `site/daten/`.
-3. Die Änderungen werden committet und `site/` wird auf GitHub Pages veröffentlicht.
+3. Eurojackpot genauso: `app/ej_aktualisieren.py` holt [dev-baris/lottery-archive](https://github.com/dev-baris/lottery-archive)
+   (Gegenprobe [lottopredictions/lottery-results](https://github.com/lottopredictions/lottery-results)),
+   `app/ej_analyse.py` rechnet Zufallstests, Backtest, drei Tipps und Live-Test nach `site/daten/eurojackpot.json`.
+4. Die Änderungen werden committet und `site/` wird auf GitHub Pages veröffentlicht.
 
 Von Hand starten: Reiter **Actions → „Ziehungen holen und App veröffentlichen“ → Run workflow**.
 
 ## Ordner
 - `site/` – die App (index.html, Service Worker, Icons) und ihre Daten in `site/daten/`
-- `daten/` – alle Ziehungen als CSV, Prüfbericht
+- `daten/` – alle Ziehungen als CSV (6 aus 49 seit 1955, Eurojackpot seit 2012), Prüfbericht
 - `zufallstests/` – Häufigkeiten, Chi², Abstände, Monte Carlo
 - `backtest/` – Walk-forward-Backtest „heiße Zahlen“ gegen Zufallstipp
 - `app/` – Skripte für Aktualisierung und Analyse

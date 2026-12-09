@@ -43,7 +43,12 @@ p{margin:0}
 .ball{width:clamp(42px,13vw,60px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:clamp(18px,5.4vw,25px);font-variant-numeric:tabular-nums;color:#1a1a1a;background:radial-gradient(circle at 34% 28%,#fff3a0 0 12%,var(--ball) 40%,#d9a800 100%);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .balls.sm{gap:5px;margin:6px 0 4px;flex-wrap:nowrap}
 .balls.sm .ball{width:clamp(30px,9.4vw,40px);font-size:clamp(13px,4vw,17px);box-shadow:0 3px 8px rgba(0,0,0,.3)}
-.balls.sm .ball.sz{margin-left:4px}
+.ball.eu{color:#fff;background:radial-gradient(circle at 34% 28%,#a9c8ff 0 10%,#3a6fe0 45%,#1c3c94 100%)}
+.balls .ball.eu.first{margin-left:6px}
+.mini i.eu{background:#3a6fe0;color:#fff;border-color:transparent}
+.mini i.euo{border:2px solid #3a6fe0}
+#spiel{margin-bottom:12px}
+.balls.sm .ball.sz,.balls.sm .ball.eu.first{margin-left:4px}
 .tip3{padding:10px 0;border-top:1px solid var(--line)}
 .tip3:first-of-type{border-top:0}
 .tip3 b{font-size:15px}
@@ -111,6 +116,29 @@ details li{margin:6px 0}
 
   <main>
     <section class="tab" id="ziehung">
+      <div class="seg" id="spiel" role="tablist" aria-label="Spiel">
+        <button data-spiel="lotto" class="on">6 aus 49</button>
+        <button data-spiel="ej">Eurojackpot</button>
+      </div>
+      <div id="ejView" hidden>
+        <div class="card">
+          <p class="mut" style="text-align:center">Letzte Ziehung Eurojackpot 5 aus 50 + 2 Eurozahlen</p>
+          <div class="balls" id="ejBalls"></div>
+          <p class="date" id="ejDatum">–</p>
+        </div>
+        <div class="card">
+          <p class="mut" style="text-align:center" id="ejTipTitel">Drei Tipps für die nächste Ziehung</p>
+          <div id="ejTips"></div>
+          <p class="mut" style="text-align:center;margin-top:8px"><b>Test, keine Vorhersage:</b> Alle drei haben dieselbe Chance wie jeder andere Tipp (5 Richtige + 2 Eurozahlen 1 zu 139.838.160, im Schnitt 0,5 Richtige). Nach jeder Ziehung zählt die App die Treffer.</p>
+        </div>
+        <div class="card"><p class="verdict" id="ejVerdict">Eurojackpot wird geladen …</p></div>
+        <div class="card"><h2>Zufallstests Eurojackpot</h2><div class="list" id="ejTests"></div></div>
+        <div class="card"><h2>Bringen heiße Zahlen mehr Treffer?</h2><div class="list" id="ejBt"></div>
+          <p class="note" style="margin-top:10px">Walk-forward seit 2016: Vor jeder Ziehung nur mit den Ziehungen davor getippt. Erwartung bei Zufall: 0,5 Richtige.</p></div>
+        <div class="card"><h2>Live-Test Eurojackpot</h2><div class="list" id="ejLive"></div></div>
+        <div class="card"><h2>Letzte 30 Ziehungen</h2><div class="list" id="ejHist"></div></div>
+      </div>
+      <div id="lottoView">
       <div class="card">
         <p class="mut" style="text-align:center">Letzte Ziehung 6 aus 49</p>
         <div class="balls" id="balls" aria-label="Gezogene Zahlen und Superzahl"></div>
@@ -128,6 +156,7 @@ details li{margin:6px 0}
         <div class="kpi"><b id="kZ">–</b><span>Ziehungen seit 1955</span></div>
         <div class="kpi"><b id="kT">–</b><span>Tests auffällig</span></div>
         <div class="kpi"><b id="kL">–</b><span>Live-Treffer Ø</span></div>
+      </div>
       </div>
       <p class="mut" style="text-align:center">Analyse, keine Vorhersage. Jede Ziehung ist unabhängig; kein Verfahren erhöht die Gewinnchance.</p>
     </section>
@@ -282,7 +311,7 @@ function renderGrid() {
   $('#detail').innerHTML = r ? `<b>Zahl ${r.zahl}</b><br>${fmt(r.anzahl, 0)}-mal gezogen, erwartet ${fmt(r.erwartet, 0)} (z = ${fmt(r.z, 2)}, p nach Holm ${fmt(r.p_holm, 2)})<br>Zuletzt am ${datum(r.zuletzt)}, vor ${r.ziehungen_seit} Ziehungen · längste Pause ${r.laengste_pause} Ziehungen`
     : '<p class="mut">Tippe auf eine Zahl für Details.</p>';
 }
-document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b)); if (D.zahl) renderGrid(); }));
+document.querySelectorAll('#zahlen .seg button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; document.querySelectorAll('#zahlen .seg button').forEach((x) => x.classList.toggle('on', x === b)); if (D.zahl) renderGrid(); }));
 
 function renderTests() {
   $('#testList').innerHTML = D.tests.map((t) => `<div class="row"><div class="t">${esc(t.test)}<small>${t.wert == null ? '' : 'Wert ' + fmt(t.wert, 2) + ' · '}p = ${fmt(t.p, 3)}</small></div><span class="tag ${t.p < 0.05 ? 'bad' : 'ok'}">${esc(t.bewertung)}</span></div>`).join('');
@@ -325,6 +354,38 @@ function renderTip() {
   $('#tipText').innerHTML = `<b>Test, keine Vorhersage:</b> Alle drei haben genau dieselbe Chance wie jeder andere Tipp (6 Richtige + Superzahl 1 zu 139.838.160, im Schnitt 0,73 Richtige). Nach jeder Ziehung zählt die App, welcher Tipp wie oft getroffen hat.`;
 }
 
+// Eurojackpot
+const WTK = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+function setSpiel(sp) {
+  document.querySelectorAll('#spiel button').forEach((b) => b.classList.toggle('on', b.dataset.spiel === sp));
+  $('#ejView').hidden = sp !== 'ej'; $('#lottoView').hidden = sp === 'ej';
+  try { localStorage.setItem('spiel', sp); } catch (_) {}
+  if (sp === 'ej' && !D.ej) get('eurojackpot.json').then((j) => { D.ej = j; renderEj(); }).catch(() => { $('#ejVerdict').innerHTML = '<span class="err">Eurojackpot-Daten konnten nicht geladen werden.</span>'; });
+}
+document.querySelectorAll('#spiel button').forEach((b) => b.addEventListener('click', () => setSpiel(b.dataset.spiel)));
+const kugeln = (z, e) => String(z).split(' ').map((n) => `<div class="ball">${esc(n)}</div>`).join('') + String(e).split(' ').map((n, i) => `<div class="ball eu${i ? '' : ' first'}" title="Eurozahl">${esc(n)}</div>`).join('');
+function renderEj() {
+  const J = D.ej, s = J.stand, L = J.live, n = L.length, auff = J.tests.filter((t) => t.p < 0.05).length;
+  $('#ejBalls').innerHTML = kugeln(s.zahlen, s.euro);
+  $('#ejDatum').textContent = `${WT[s.wochentag] || s.wochentag}, ${datum(s.bis)} · blau: Eurozahlen`;
+  $('#ejTipTitel').textContent = `Drei Tipps für ${WT[WTK[new Date(s.naechste_ziehung + 'T12:00:00').getDay()]]}, ${datum(s.naechste_ziehung)}`;
+  const info = {heiss: ['Heiße Zahlen', 'am häufigsten in den letzten 25 Ziehungen'], kalt: ['Kalte Zahlen', 'am seltensten in den letzten 25 Ziehungen'], zufall: ['Zufallstipp', 'per Zufall, vor der Ziehung festgelegt']};
+  $('#ejTips').innerHTML = Object.keys(info).map((k) => {
+    const t = J.tipps[k], bil = n ? ` · bisher Ø ${fmt(L.reduce((a, r) => a + r[k].treffer, 0) / n, 2)} Richtige, ${L.reduce((a, r) => a + r[k].euro_treffer, 0)} Eurozahlen` : '';
+    return `<div class="tip3"><b>${info[k][0]}</b> <small class="mut">${info[k][1]}${bil}</small><div class="balls sm">${kugeln(t.zahlen, t.euro)}</div></div>`;
+  }).join('');
+  $('#ejVerdict').innerHTML = auff === 0
+    ? `Nach <b>${fmt(s.ziehungen, 0)}</b> Eurojackpot-Ziehungen seit ${datum(s.von)} ist keiner der ${J.tests.length} Zufallstests auffällig. Auch hier: <b>fairer Zufall</b>.`
+    : `Nach ${fmt(s.ziehungen, 0)} Ziehungen sind ${auff} von ${J.tests.length} Tests auffällig (p < 0,05). Bei so vielen Tests kann das Zufall sein.`;
+  $('#ejTests').innerHTML = J.tests.map((t) => `<div class="row"><div class="t">${esc(t.test)}<small>${t.wert == null ? '' : 'Wert ' + fmt(t.wert, 2) + ' · '}p = ${fmt(t.p, 3)}</small></div><span class="tag ${t.p < 0.05 ? 'bad' : 'ok'}">${esc(t.bewertung)}</span></div>`).join('');
+  $('#ejBt').innerHTML = J.backtest.map((r) => `<div class="row"><div class="t">${esc(r.strategie)}<small>${fmt(r.ziehungen, 0)} Ziehungen · p = ${fmt(r.p, 3)}</small></div><div class="v"><b>${fmt(r.mittel, 3)}</b><br><small class="mut">Treffer Ø</small></div></div>`).join('');
+  $('#ejLive').innerHTML = n ? L.slice().reverse().map((r) => {
+    const g = new Set(r.gezogen.split(' ')), ge = new Set(r.euro_gezogen.split(' '));
+    return `<div class="row"><div class="t">${datum(r.datum)} · gezogen ${esc(r.gezogen)} | ${esc(r.euro_gezogen)}${Object.keys(info).map((k) => `<div class="mini" style="margin-top:4px">${r[k].tipp.split(' ').map((z) => `<i class="${g.has(z) ? 'hit' : ''}">${esc(z)}</i>`).join('')}${r[k].euro.split(' ').map((z) => `<i class="${ge.has(z) ? 'eu' : 'euo'}">${esc(z)}</i>`).join('')} <small class="mut">${info[k][0]}: ${r[k].treffer} + ${r[k].euro_treffer}</small></div>`).join('')}</div></div>`;
+  }).join('') : `<p class="empty">Noch keine Ziehung seit dem Start am ${datum(s.stichtag)}. Die erste Zeile erscheint nach der nächsten Ziehung.</p>`;
+  $('#ejHist').innerHTML = J.verlauf.map((r) => `<div class="row"><div class="t">${esc(WT[r.wochentag] || r.wochentag)}, ${datum(r.datum)}<div class="mini" style="margin-top:4px">${r.zahlen.split(' ').map((z) => `<i class="hit">${esc(z)}</i>`).join('')}${r.euro.split(' ').map((z) => `<i class="eu">${esc(z)}</i>`).join('')}</div></div></div>`).join('');
+}
+
 function renderLive() {
   $('#nextTip').innerHTML = String(D.stand.naechster_tipp_modell).split(' ').map((n) => `<i>${esc(n)}</i>`).join('') + ((D.stand.naechste_superzahl_modell ?? '') !== '' ? `<i class="szm">${esc(D.stand.naechste_superzahl_modell)}</i>` : '');
   $('#liveList').innerHTML = D.live.length ? D.live.slice().reverse().map((r) => {
@@ -341,6 +402,7 @@ function renderHist() {
 $('#more').addEventListener('click', () => { shown += 30; renderHist(); });
 
 openTab(location.hash.slice(1) || 'ziehung');
+try { if (localStorage.getItem('spiel') === 'ej') setSpiel('ej'); } catch (_) {}
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {} }
 }
 </script>
