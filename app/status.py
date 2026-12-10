@@ -47,6 +47,17 @@ def main():
               'neu_lotto': neu('holen.log'), 'neu_ej': neu('ej.log'),
               'protokoll': os.environ.get('LAUF_URL', '')}
     ziel = ROOT / 'site/daten/status.json'
+    # Häufige Läufe ohne Neuigkeit sollen nicht jedes Mal einen Commit erzeugen:
+    # Ist außer Zeit und Protokoll-Link alles gleich und der letzte Bericht jünger als 20 Stunden, bleibt er stehen.
+    try:
+        alt = json.load(open(ziel))
+        ohne = lambda x: {k: v for k, v in x.items() if k not in ('lauf', 'protokoll')}
+        alter = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(alt['lauf'].replace('Z', '+00:00'))).total_seconds() / 3600
+        if ohne(alt) == ohne(status) and alter < 20:
+            print('Status unverändert, Bericht von', alt['lauf'], 'bleibt')
+            return
+    except (OSError, ValueError, KeyError):
+        pass
     json.dump(status, open(ziel, 'w'), ensure_ascii=False, indent=1)
     print(json.dumps(status, ensure_ascii=False, indent=1))
 

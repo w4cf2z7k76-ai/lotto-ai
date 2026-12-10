@@ -10,6 +10,8 @@ Ausgabe (stdout, letzte Zeile): NEU=<anzahl>
 import csv, datetime as dt, os, shutil, subprocess, sys, tempfile
 
 URL = "https://raw.githubusercontent.com/daowa89/lottery-archive/main/de/lotto_6aus49/results.csv"
+# Zweite Quelle (ab 2000): springt ein, wenn die erste eine neue Ziehung noch nicht hat. Stehen beide, müssen sie gleich sein.
+URL2 = "https://raw.githubusercontent.com/dev-baris/lottery-archive/main/de/lotto_6aus49/results.csv"
 WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 
@@ -30,6 +32,20 @@ def main():
         subprocess.run(['curl', '-sSf', '--max-time', '60', '-o', quelle, URL], check=True)
     alt = list(csv.DictReader(open(ziel, encoding='utf-8')))
     src = {r['date']: r for r in csv.DictReader(open(quelle, encoding='utf-8'))}
+    src2 = {}
+    if '--quelle' not in sys.argv:
+        try:
+            q2 = os.path.join(tmp, 'results2.csv')
+            subprocess.run(['curl', '-sSf', '--max-time', '60', '-o', q2, URL2], check=True)
+            src2 = {r['date']: r for r in csv.DictReader(open(q2, encoding='utf-8'))}
+        except Exception as ex:
+            print('Hinweis: zweite Quelle nicht erreichbar:', ex)
+    zahlen = lambda r: (sorted(int(r[f'n{k}']) for k in range(1, 7)), r['superzahl'] or '')
+    # Beide Quellen müssen sich bei allen gemeinsamen Ziehungen einig sein
+    streit = [d for d in src2 if d in src and zahlen(src[d]) != zahlen(src2[d])]
+    if streit:
+        print('ABBRUCH, Quellen widersprechen sich:', *[f'{d}: {zahlen(src[d])} vs {zahlen(src2[d])}' for d in streit[:10]], sep='\n  ')
+        print('NEU=0'); sys.exit(2)
 
     # 1. Abgleich: jede vorhandene Ziehung muss in der Quelle identisch sein
     fehler = []
@@ -47,6 +63,10 @@ def main():
 
     # 2. Neue Ziehungen nach dem letzten Datum
     letzt = max(r['datum'] for r in alt)
+    for d, r in src2.items():
+        if d > letzt and d not in src:
+            src[d] = r
+            print(f'Hinweis: {d} nur in der zweiten Quelle (dev-baris), übernommen')
     neu = sorted(d for d in src if d > letzt)
     rows = []
     nr = int(alt[-1]['ziehung_nr'])

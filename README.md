@@ -7,10 +7,12 @@ nichts, dass die Ziehungen vom fairen Zufall abweichen, und kein Tipp schlägt e
 **App:** https://w4cf2z7k76-ai.github.io/lotto-ai/ (auf dem Handy über „Zum Home-Bildschirm“ installierbar)
 
 ## Automatische Aktualisierung
-Der Workflow `.github/workflows/aktualisieren.yml` läuft mittwochs, donnerstags, samstags und sonntags
-(06:17 und 18:17 UTC), also nach den Ziehungen (6 aus 49: Mi + Sa, Eurojackpot: Di + Fr):
+Der Workflow `.github/workflows/aktualisieren.yml` läuft alle 3 Stunden und rechnet nur,
+wenn es neue Ziehungen gibt (6 aus 49: Mi + Sa, Eurojackpot: Di + Fr):
 
 1. `app/aktualisieren.py` holt das Archiv von [daowa89/lottery-archive](https://github.com/daowa89/lottery-archive),
+   (Ersatzquelle [dev-baris/lottery-archive](https://github.com/dev-baris/lottery-archive), falls die erste eine Ziehung
+   noch nicht hat; wo beide eine Ziehung haben, müssen sie übereinstimmen),
    prüft, dass alle vorhandenen Ziehungen dort exakt gleich stehen (sonst Abbruch ohne Änderung), und hängt neue an.
 2. Nur bei neuen Ziehungen: `app/analyse.py` rechnet alles neu (100.000 Simulationen, ~2 Min.)
    und schreibt die App-Daten nach `site/daten/`.

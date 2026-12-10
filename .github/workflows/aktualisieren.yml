@@ -2,9 +2,9 @@ name: Ziehungen holen und App veröffentlichen
 
 on:
   schedule:
-    # 6 aus 49: Mi + Sa abends, Eurojackpot: Di + Fr abends.
-    # Abruf am Folgetag 06:17 UTC, Ersatzlauf 18:17 UTC (Mi, Do, Sa, So).
-    - cron: '17 6,18 * * 3,4,6,0'
+    # 6 aus 49: Mi + Sa abends, Eurojackpot: Di + Fr abends. Die Quellen tragen zu wechselnden Zeiten nach,
+    # und GitHub lässt geplante Läufe manchmal aus: darum alle 3 Stunden nachsehen. Ohne Neuigkeit kein Commit.
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       neu_rechnen:
@@ -81,9 +81,11 @@ jobs:
           python3 -I app/status.py
           git add -A daten site/daten zufallstests/ergebnisse backtest/ergebnisse
           NEU_DATEN=$( (grep '^neu:' holen.log 2>/dev/null | cut -c6-15 | sed 's/^/6aus49 /'; grep '^neu:' ej.log 2>/dev/null | cut -c6-15 | sed 's/^/EJ /') | paste -sd, - || true)
-          git diff --cached --quiet || git commit -q -m "Aktualisiert: ${NEU_DATEN:-keine neue Ziehung} (Status ${LOTTO_HOLEN}/${EJ_HOLEN})"
-          git push
-          echo "geaendert=1" >> "$GITHUB_OUTPUT"
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Aktualisiert: ${NEU_DATEN:-keine neue Ziehung} (Status ${LOTTO_HOLEN}/${EJ_HOLEN})"
+            git push
+            echo "geaendert=1" >> "$GITHUB_OUTPUT"
+          fi
     outputs:
       geaendert: ${{ steps.speichern.outputs.geaendert }}
 
