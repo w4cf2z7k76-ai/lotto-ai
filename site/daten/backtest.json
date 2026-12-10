@@ -23,22 +23,32 @@
 {
 "abschnitt": "Final 2026",
 "strategie": "Heiße Zahlen (25)",
-"ziehungen": 97,
-"mittel": 0.8351,
+"ziehungen": 98,
+"mittel": 0.8265,
 "erwartet": 0.7347,
-"ki_unten": 0.6838,
-"ki_oben": 0.9863,
-"p": 0.0967
+"ki_unten": 0.6761,
+"ki_oben": 0.977,
+"p": 0.1158
 },
 {
 "abschnitt": "Final 2026",
 "strategie": "Zufallstipp",
-"ziehungen": 97,
-"mittel": 0.7526,
+"ziehungen": 98,
+"mittel": 0.7449,
 "erwartet": 0.7347,
-"ki_unten": 0.6013,
-"ki_oben": 0.9038,
-"p": 0.4084
+"ki_unten": 0.5944,
+"ki_oben": 0.8954,
+"p": 0.4471
+},
+{
+"abschnitt": "Live seit 05.12.2026",
+"strategie": "Heiße Zahlen (25)",
+"ziehungen": 1,
+"mittel": 0.0,
+"erwartet": 0.7347,
+"ki_unten": -1.4896,
+"ki_oben": 1.4896,
+"p": 0.8332
 }
 ],
 "meta": [
