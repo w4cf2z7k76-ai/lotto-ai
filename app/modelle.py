@@ -102,6 +102,44 @@ def scores(m, train_end):
     return S
 
 
+SELTEN_AB = '2026-12-10'   # „Seltene Kombination“ eingeführt; Live-Test zählt danach
+BELIEBT = {7, 9, 11, 13, 17, 19, 3}   # in Umfragen und Auswertungen besonders oft getippte „Glückszahlen“
+
+
+def selten(n, k, cols, letzte, heiss, datum, euro_bereich=None):
+    """„Seltene Kombination“: gleiche Gewinnchance wie jeder Tipp, aber ein Muster, das wenige Leute spielen.
+
+    Wer gewinnt, teilt den Gewinn mit allen, die dieselben Zahlen haben. Darum meidet dieser Tipp, was
+    erfahrungsgemäß viele tippen: Geburtstage (Zahlen bis 31), Glückszahlen wie 7, Reihen (1-2-3, 5-10-15),
+    gerade Linien auf dem Tippschein, die Zahlen der letzten Ziehung und die veröffentlichten heißen Zahlen.
+    Zufall mit Seed = Ziehungsdatum, also vorher festgelegt und nachprüfbar.
+    """
+    rng = np.random.default_rng(int(datum.replace('-', '')) + 7)
+    for _ in range(100000):
+        z = np.sort(rng.choice(n, k, replace=False) + 1)
+        if (z > 31).sum() < k - 2:                     # höchstens 2 „Geburtstagszahlen“
+            continue
+        if len(set(z) & BELIEBT) > 0 or len(set(z) & set(letzte)) > 0 or len(set(z) & set(heiss)) > 1:
+            continue
+        d = np.diff(z)
+        if (d == 1).sum() > 1 or any(d[i] == d[i + 1] for i in range(len(d) - 1)):   # keine Reihen/Abstände
+            continue
+        reihe, spalte = (z - 1) // cols, (z - 1) % cols
+        if np.bincount(reihe).max() > 2 or np.bincount(spalte).max() > 2:            # keine Linien auf dem Schein
+            continue
+        if len(set(z % 10)) < k - 1:                    # nicht lauter gleiche Endziffern
+            continue
+        break
+    eu = ''
+    if euro_bereich:
+        for _ in range(1000):
+            e = np.sort(rng.choice(euro_bereich, 2, replace=False) + 1)
+            if e.max() >= 9 and e[1] - e[0] != 1 and 7 not in e:   # viele nehmen kleine Zahlen und die 7
+                break
+        eu = ' '.join(map(str, e))
+    return z, eu
+
+
 def tipps(A, k):
     o = np.argsort(-A, axis=1, kind='stable')[:, :k] + 1
     return np.sort(o, axis=1)
@@ -205,12 +243,24 @@ def main():
                'test_von': tv, 'test_bis': tb, 'training_bis': g['training_bis']},
               open(out / 'modelle.json', 'w'), ensure_ascii=False, indent=0)
 
+    # Seltene Kombination je Ziehung (braucht nur Vergangenheit: letzte Ziehung, heiße Zahlen)
+    cols = 7 if spiel == 'lotto' else 10
+    HT = tipps(S['heiss'], k)
+    def sel(t):
+        d = daten[t] if t < T else naechste
+        eb = (int(rows[t]['euro_bereich']) if t < T else 12) if spiel == 'ej' else None
+        letzte = np.flatnonzero(m[t - 1]) + 1 if t > 0 else []
+        return selten(n, k, cols, letzte, HT[t], d, eb)
+
     # KI-Tipp in stand.json und live.json eintragen
     zk = ZK['ki']
     stand = json.load(open(out / 'stand.json'))
     s = stand['rows'][0]
+    naechste = s['naechste_ziehung']
     s.setdefault('tipps', {})['ki'] = {'zahlen': ' '.join(map(str, TP['ki'][T])),
                                         ('superzahl' if spiel == 'lotto' else 'euro'): zk[T]}
+    sz_, se_ = sel(T)
+    s['tipps']['selten'] = {'zahlen': ' '.join(map(str, sz_)), ('superzahl' if spiel == 'lotto' else 'euro'): se_}
     json.dump(stand, open(out / 'stand.json', 'w'), ensure_ascii=False, indent=0)
     live = json.load(open(out / 'live.json'))
     pos = {d: i for i, d in enumerate(daten)}
@@ -225,12 +275,23 @@ def main():
         else:
             r['ki_eu_tipp'] = zk[i]
             r['ki_eu_treffer'] = len(set(zk[i].split()) & {rows[i]['e1'], rows[i]['e2']})
+        for f in ('selten_tipp', 'selten_treffer', 'selten_eu_tipp', 'selten_eu_treffer'):
+            r.pop(f, None)
+        if r['datum'] <= SELTEN_AB:   # erst ab Einführung zählen: vorher wurde der Tipp nicht angezeigt
+            continue
+        st, se = sel(i)
+        r['selten_tipp'] = ' '.join(map(str, st))
+        r['selten_treffer'] = int(m[i, st - 1].sum())
+        if spiel == 'ej':
+            r['selten_eu_tipp'] = se
+            r['selten_eu_treffer'] = len(set(se.split()) & {rows[i]['e1'], rows[i]['e2']})
     json.dump(live, open(out / 'live.json', 'w'), ensure_ascii=False, indent=0)
     print(f'fertig Modelle {spiel}: Training bis {g["training_bis"]} ({train_end} Ziehungen), Test {len(it)}, Final {len(ifn)}')
     for r in res:
         print(f"  {r['strategie']:<18} Zusatz {r['naechster_zusatz']} (Test Ø {r['zusatz_test']['mittel']} vs {r['zusatz_test']['erwartet']})")
         print(f"  {r['strategie']:<18} Test Ø {r['test']['mittel']:.3f} (Zufall {r['test']['erwartet']:.3f}) p={r['test']['p']:.3f} Holm={r['test']['p_holm']:.3f} | Final Ø {r['final']['mittel']:.3f} | nächster {r['naechster_tipp']}")
     print('  KI nächster Tipp', s['tipps']['ki'])
+    print('  Seltene Kombination', s['tipps']['selten'])
 
 
 if __name__ == '__main__':

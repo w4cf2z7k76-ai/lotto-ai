@@ -28,6 +28,10 @@
 "ki": {
 "zahlen": "11 13 19 33 39 44",
 "superzahl": "6"
+},
+"selten": {
+"zahlen": "14 23 39 40 45 47",
+"superzahl": ""
 }
 },
 "training_p": 0.1064,
