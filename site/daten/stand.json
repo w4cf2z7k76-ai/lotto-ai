@@ -32,6 +32,10 @@
 "selten": {
 "zahlen": "14 23 39 40 45 47",
 "superzahl": ""
+},
+"woche": {
+"zahlen": "1 3 14 30 31 39",
+"superzahl": "3"
 }
 },
 "training_p": 0.1064,

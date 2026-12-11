@@ -39,6 +39,7 @@ NAMEN = {
     'nn': ('Neuronales Netz', 'Lernt aus den letzten 10 Ziehungen, trainiert nur auf der Trainingszeit'),
     'zyklus': ('Zyklus („fällig“)', 'Zahlen, die am längsten nicht gezogen wurden'),
     'ki': ('KI-Modell', 'Kombiniert heiße Zahlen, Markov, Bayes, neuronales Netz und Zyklus zu einer Bewertung'),
+    'woche': ('Wochenmuster', 'Zahlen, die in derselben Kalenderwoche früherer Jahre am häufigsten kamen'),
 }
 
 
@@ -102,6 +103,50 @@ def scores(m, train_end):
     return S
 
 
+def kw(datum):
+    import datetime as dt
+    return dt.date.fromisoformat(datum).isocalendar()[1]
+
+
+def wochenmuster(m, daten, naechste):
+    """Zählt je Ziehung t, wie oft jede Zahl in derselben Kalenderwoche früherer Ziehungen kam (nur Vergangenheit).
+    Zeile T = nächste Ziehung."""
+    T, n = m.shape
+    W = np.zeros((T + 1, n))
+    acc = {}
+    for t in range(T + 1):
+        w = kw(daten[t] if t < T else naechste)
+        W[t] = acc.get(w, np.zeros(n))
+        if t < T:
+            acc[w] = W[t] + m[t]
+    return W
+
+
+def wochen_zusatz(rows, spiel, naechste):
+    """Superzahl bzw. Eurozahlen nach demselben Wochenmuster; Liste 0..T als Text."""
+    T = len(rows)
+    acc, out = {}, []
+    for t in range(T + 1):
+        d = rows[t]['datum'] if t < T else naechste
+        w = kw(d)
+        c = acc.get(w, np.zeros(12 if spiel == 'ej' else 10))
+        if spiel == 'lotto':
+            out.append(str(int(np.argmax(c))) if c.sum() else '')
+        else:
+            b = int(rows[t]['euro_bereich']) if t < T else 12
+            out.append(' '.join(str(int(j) + 1) for j in np.sort(np.argsort(-c[:b], kind='stable')[:2])) if c.sum() else '')
+        if t < T:
+            c = c.copy()
+            if spiel == 'lotto':
+                if rows[t]['superzahl'] != '':
+                    c[int(rows[t]['superzahl'])] += 1
+            else:
+                c[int(rows[t]['e1']) - 1] += 1; c[int(rows[t]['e2']) - 1] += 1
+            acc[w] = c
+    return out
+
+
+WOCHE_AB = '2026-12-11'    # „Wochenmuster“ eingeführt; Live-Test zählt danach
 SELTEN_AB = '2026-12-10'   # „Seltene Kombination“ eingeführt; Live-Test zählt danach
 BELIEBT = {7, 9, 11, 13, 17, 19, 3}   # in Umfragen und Auswertungen besonders oft getippte „Glückszahlen“
 
@@ -212,9 +257,12 @@ def main():
     train_end = sum(d <= g['training_bis'] for d in daten)
     S = scores(m, train_end)
     TP = {x: tipps(S[x], k) for x in ('markov', 'bayes', 'nn', 'zyklus', 'ki')}
+    naechste = json.load(open(ROOT / g['out'] / 'stand.json'))['rows'][0]['naechste_ziehung']
+    TP['woche'] = tipps(wochenmuster(m, daten, naechste), k)
     idx = lambda von, bis: np.array([i for i, d in enumerate(daten) if von <= d <= bis])
     it, ifn = idx(*g['test']), idx(*g['final'])
     ZK = zusatz(rows, spiel, g['training_bis'])
+    ZK['woche'] = wochen_zusatz(rows, spiel, naechste)
     def zus_stat(x, ii):
         h = [zusatz_treffer(ZK[x][i], rows, i, spiel) for i in ii]
         h = [v for v in h if v is not None]
@@ -259,6 +307,8 @@ def main():
     naechste = s['naechste_ziehung']
     s.setdefault('tipps', {})['ki'] = {'zahlen': ' '.join(map(str, TP['ki'][T])),
                                         ('superzahl' if spiel == 'lotto' else 'euro'): zk[T]}
+    s['tipps']['woche'] = {'zahlen': ' '.join(map(str, TP['woche'][T])),
+                           ('superzahl' if spiel == 'lotto' else 'euro'): ZK['woche'][T]}
     sz_, se_ = sel(T)
     s['tipps']['selten'] = {'zahlen': ' '.join(map(str, sz_)), ('superzahl' if spiel == 'lotto' else 'euro'): se_}
     json.dump(stand, open(out / 'stand.json', 'w'), ensure_ascii=False, indent=0)
@@ -275,8 +325,16 @@ def main():
         else:
             r['ki_eu_tipp'] = zk[i]
             r['ki_eu_treffer'] = len(set(zk[i].split()) & {rows[i]['e1'], rows[i]['e2']})
-        for f in ('selten_tipp', 'selten_treffer', 'selten_eu_tipp', 'selten_eu_treffer'):
+        for f in ('selten_tipp', 'selten_treffer', 'selten_eu_tipp', 'selten_eu_treffer',
+                  'woche_tipp', 'woche_treffer', 'woche_sz_tipp', 'woche_sz_treffer', 'woche_eu_tipp', 'woche_eu_treffer'):
             r.pop(f, None)
+        if r['datum'] >= WOCHE_AB:   # Tipp seit 11.12. morgens sichtbar, also zählt schon die EJ-Ziehung am 11.12.
+            wt, wz = TP['woche'][i], ZK['woche'][i]
+            r['woche_tipp'] = ' '.join(map(str, wt))
+            r['woche_treffer'] = int(m[i, wt - 1].sum())
+            zf = 'sz' if spiel == 'lotto' else 'eu'
+            r[f'woche_{zf}_tipp'] = wz
+            r[f'woche_{zf}_treffer'] = zusatz_treffer(wz, rows, i, spiel) or 0
         if r['datum'] <= SELTEN_AB:   # erst ab Einführung zählen: vorher wurde der Tipp nicht angezeigt
             continue
         st, se = sel(i)
@@ -292,6 +350,7 @@ def main():
         print(f"  {r['strategie']:<18} Test Ø {r['test']['mittel']:.3f} (Zufall {r['test']['erwartet']:.3f}) p={r['test']['p']:.3f} Holm={r['test']['p_holm']:.3f} | Final Ø {r['final']['mittel']:.3f} | nächster {r['naechster_tipp']}")
     print('  KI nächster Tipp', s['tipps']['ki'])
     print('  Seltene Kombination', s['tipps']['selten'])
+    print('  Wochenmuster', s['tipps']['woche'])
 
 
 if __name__ == '__main__':

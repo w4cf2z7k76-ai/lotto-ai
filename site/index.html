@@ -193,7 +193,7 @@ details li{margin:6px 0}
         <h2>Modellvergleich: alle Verfahren gegen Zufall</h2>
         <p class="mut" id="mvText"></p>
         <div class="list" id="mvList" style="margin-top:6px"></div>
-        <p class="note" style="margin-top:10px">„p nach Holm“ ist korrigiert, weil fünf Verfahren gleichzeitig geprüft werden. Erst unter 0,05 wäre ein Vorteil belegt. Ein einzelner guter Abschnitt reicht nicht.</p>
+        <p class="note" style="margin-top:10px">„p nach Holm“ ist korrigiert, weil sechs Verfahren gleichzeitig geprüft werden. Erst unter 0,05 wäre ein Vorteil belegt. Ein einzelner guter Abschnitt reicht nicht.</p>
       </div>
       <div class="card">
         <h2>Live-Test</h2>
@@ -280,6 +280,7 @@ const SPIELE = {
       'Häufigkeit: Chi²-Test über alle 49 Zahlen, Einzelzahlen mit z-Wert und Holm-Korrektur. Pausen: Abstände zwischen zwei Auftritten einer Zahl.',
       'Backtest: Jede Strategie sieht nur Ziehungen vor ihrem Tipp. Auswahl 2016–2020, Test 2021–2025, Final 2026, danach Live-Test.',
       'Tipps: KI-Modell, heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Superzahl nach derselben Regel; jedes Verfahren berechnet auch die Superzahl auf seine Art.',
+      'Wochenmuster: Für jede Ziehung zählt die App, welche Zahlen in derselben Kalenderwoche aller früheren Jahre am häufigsten kamen, und nimmt die häufigsten. Im Rückblick (Backtest) war das nicht besser als Zufall.',
       'Seltene Kombination: Alle Zahlen sind gezogene Gewinnzahlen; was die Leute tippen, ist nicht veröffentlicht. Darum meidet dieser Tipp bekannte beliebte Muster: höchstens 2 Zahlen bis 31 (Geburtstage), keine Glückszahlen wie 7, keine Reihen oder Linien auf dem Schein, nicht die letzte Ziehung, kaum heiße Zahlen. Er trifft nicht öfter, aber im Gewinnfall teilen meist weniger Leute den Topf.',
       'Weitere Verfahren: Markov-Kette (was folgte bisher auf die letzte Ziehung), Bayes-Statistik (Vorwissen plus gewichtete Vergangenheit), neuronales Netz (lernt bis 2015 aus den letzten 10 Ziehungen), Zyklus (längste Pause). Das KI-Modell mittelt deren Rangplätze. Alle im Test 2016–2025 gegen Zufall geprüft.',
       'Altes Mittwochslotto vor 2000 ist nicht enthalten.']},
@@ -293,6 +294,7 @@ const SPIELE = {
       'Eurozahlen: getrennt je Regelzeitraum geprüft, weil sich der Bereich zweimal geändert hat (2 aus 8, ab 10.10.2014 2 aus 10, ab 25.03.2022 2 aus 12).',
       'Backtest: walk-forward, jede Ziehung nur mit den Ziehungen davor getippt. Abschnitte 2012–2020, 2021–2025, 2026, danach Live-Test.',
       'Tipps: KI-Modell, heiße und kalte Zahlen der letzten 25 Ziehungen, dazu ein Zufallstipp, der fest am Ziehungsdatum hängt. Eurozahlen nach derselben Regel; jedes Verfahren berechnet auch die Eurozahlen auf seine Art.',
+      'Wochenmuster: Für jede Ziehung zählt die App, welche Zahlen in derselben Kalenderwoche aller früheren Jahre am häufigsten kamen, und nimmt die häufigsten. Im Rückblick (Backtest) war das nicht besser als Zufall.',
       'Seltene Kombination: Alle Zahlen sind gezogene Gewinnzahlen; was die Leute tippen, ist nicht veröffentlicht. Darum meidet dieser Tipp bekannte beliebte Muster: höchstens 2 Zahlen bis 31 (Geburtstage), keine Glückszahlen wie 7, keine Reihen oder Linien auf dem Schein, nicht die letzte Ziehung, kaum heiße Zahlen. Er trifft nicht öfter, aber im Gewinnfall teilen meist weniger Leute den Topf.',
       'Weitere Verfahren wie bei 6 aus 49: Markov-Kette, Bayes-Statistik, neuronales Netz (lernt bis 2018), Zyklus und das KI-Modell, das alle kombiniert. Geprüft im Test 2019–2025 gegen Zufall.']}
 };
@@ -374,11 +376,11 @@ function renderAll() {
   renderTip(); renderGrid(); renderTests(); renderBt(); renderMv(); renderLive(); renderHist();
 }
 
-const INFO = {ki: ['KI-Modell', 'kombiniert heiße Zahlen, Markov, Bayes, neuronales Netz und Zyklus', 'ki_'], heiss: ['Heiße Zahlen', 'am häufigsten in den letzten 25 Ziehungen', ''], kalt: ['Kalte Zahlen', 'am seltensten in den letzten 25 Ziehungen', 'kalt_'], zufall: ['Zufallstipp', 'per Zufall, vor der Ziehung festgelegt', 'zufall_'], selten: ['Seltene Kombination', 'gleiche Chance, aber Zahlen und Muster, die wenige andere tippen: im Gewinnfall weniger teilen', 'selten_']};
+const INFO = {ki: ['KI-Modell', 'kombiniert heiße Zahlen, Markov, Bayes, neuronales Netz und Zyklus', 'ki_'], heiss: ['Heiße Zahlen', 'am häufigsten in den letzten 25 Ziehungen', ''], kalt: ['Kalte Zahlen', 'am seltensten in den letzten 25 Ziehungen', 'kalt_'], zufall: ['Zufallstipp', 'per Zufall, vor der Ziehung festgelegt', 'zufall_'], woche: ['Wochenmuster', 'Zahlen, die in dieser Kalenderwoche früherer Jahre am häufigsten kamen', 'woche_'], selten: ['Seltene Kombination', 'gleiche Chance, aber Zahlen und Muster, die wenige andere tippen: im Gewinnfall weniger teilen', 'selten_']};
 function renderTip() {
   const g = G(), s = D.stand, L = D.live, n = L.length;
   const wt = s.naechste_ziehung ? WT[WTK[new Date(s.naechste_ziehung + 'T12:00:00').getDay()]] : '';
-  $('#tipTitel').textContent = s.naechste_ziehung ? `Fünf Tipps für ${wt}, ${datum(s.naechste_ziehung)}` : 'Fünf Tipps für die nächste Ziehung';
+  $('#tipTitel').textContent = s.naechste_ziehung ? `Sechs Tipps für ${wt}, ${datum(s.naechste_ziehung)}` : 'Sechs Tipps für die nächste Ziehung';
   const T = s.tipps || {};
   $('#tipBalls').innerHTML = Object.keys(INFO).filter((k) => T[k]).map((k) => {
     const [name, wie, pre] = INFO[k], t = T[k];
@@ -387,7 +389,7 @@ function renderTip() {
     const bil = nk ? ` · bisher Ø ${fmt(Lk.reduce((a, r) => a + (r[pre + 'treffer'] || 0), 0) / nk, 2)} Richtige${hatZ ? (SP === 'ej' ? ', Eurozahl ' + zt + '×' : ', SZ ' + zt + '×') : ''}` : '';
     return `<div class="tip3"><b>${name}</b> <small class="mut">${wie}${bil}</small><div class="balls sm">${kugeln(t.zahlen, zus(t))}</div></div>`;
   }).join('');
-  $('#tipText').innerHTML = `<b>Test, keine Vorhersage:</b> Alle fünf haben genau dieselbe Chance wie jeder andere Tipp (${g.chance}). Nach jeder Ziehung zählt die App, welcher Tipp wie oft getroffen hat.${SP === 'lotto' ? ' Die Superzahl ist die letzte Ziffer der Losnummer auf dem Spielschein; ankreuzen kann man sie nicht, darum hat die seltene Kombination keine.' : ''}`;
+  $('#tipText').innerHTML = `<b>Test, keine Vorhersage:</b> Alle sechs haben genau dieselbe Chance wie jeder andere Tipp (${g.chance}). Nach jeder Ziehung zählt die App, welcher Tipp wie oft getroffen hat.${SP === 'lotto' ? ' Die Superzahl ist die letzte Ziffer der Losnummer auf dem Spielschein; ankreuzen kann man sie nicht, darum hat die seltene Kombination keine.' : ''}`;
 }
 
 // Tippschein
