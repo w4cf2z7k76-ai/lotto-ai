@@ -1,5 +1,35 @@
 {
-"rows": [],
+"rows": [
+{
+"datum": "2026-12-11",
+"gezogen": "1 21 22 27 43",
+"eu_gezogen": "1 2",
+"tipp": "5 7 17 23 30",
+"treffer": 0,
+"eu_tipp": "1 5",
+"eu_treffer": 1,
+"kalt_tipp": "3 8 9 13 14",
+"kalt_treffer": 0,
+"kalt_eu_tipp": "2 6",
+"kalt_eu_treffer": 1,
+"zufall_tipp": "6 14 15 47 50",
+"zufall_treffer": 0,
+"zufall_eu_tipp": "1 2",
+"zufall_eu_treffer": 2,
+"ki_tipp": "7 17 23 29 35",
+"ki_treffer": 0,
+"ki_eu_tipp": "4 5",
+"ki_eu_treffer": 0,
+"woche_tipp": "1 2 4 15 17",
+"woche_treffer": 1,
+"woche_eu_tipp": "1 8",
+"woche_eu_treffer": 1,
+"selten_tipp": "10 25 37 39 46",
+"selten_treffer": 0,
+"selten_eu_tipp": "6 12",
+"selten_eu_treffer": 0
+}
+],
 "meta": [
 {
 "label": "ej_analyse.py",
