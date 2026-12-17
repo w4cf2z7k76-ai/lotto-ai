@@ -3,36 +3,36 @@
 {
 "id": "haeufigkeit",
 "test": "Häufigkeiten aller 49 Zahlen (Chi², Monte Carlo)",
-"wert": 52.22,
-"p": 0.1484,
+"wert": 52.41,
+"p": 0.1438,
 "bewertung": "unauffällig"
 },
 {
 "id": "einzelzahl",
 "test": "Stärkste Einzelzahl (max. |z|, Monte Carlo)",
-"wert": 2.87,
-"p": 0.1949,
+"wert": 2.9,
+"p": 0.1728,
 "bewertung": "unauffällig"
 },
 {
 "id": "einzelzahl_holm",
 "test": "Einzelzahlen, Holm-korrigiert (kleinstes p)",
 "wert": null,
-"p": 0.2296,
+"p": 0.201,
 "bewertung": "unauffällig"
 },
 {
 "id": "abstaende",
 "test": "Abstände zwischen Auftritten (Summe Chi², Monte Carlo)",
-"wert": 988.58,
-"p": 0.4183,
+"wert": 988.26,
+"p": 0.4216,
 "bewertung": "unauffällig"
 },
 {
 "id": "laengste_pause",
 "test": "Längste Pause: 85 Ziehungen (Zahl 21)",
 "wert": 85.0,
-"p": 0.3998,
+"p": 0.3999,
 "bewertung": "unauffällig"
 },
 {
@@ -58,9 +58,9 @@
 },
 {
 "id": "zeitraum_2026",
-"test": "Häufigkeiten 2026 (99 Ziehungen)",
-"wert": 54.55,
-"p": 0.1002,
+"test": "Häufigkeiten 2026 (100 Ziehungen)",
+"wert": 55.62,
+"p": 0.0832,
 "bewertung": "unauffällig"
 }
 ],

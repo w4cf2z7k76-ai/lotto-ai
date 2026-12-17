@@ -25,8 +25,8 @@
 "mittel": 0.0987,
 "erwartet": 0.1
 },
-"naechster_tipp": "1 5 6 18 25 32",
-"naechster_zusatz": "3"
+"naechster_tipp": "1 6 18 26 41 49",
+"naechster_zusatz": "4"
 },
 {
 "id": "bayes",
@@ -53,7 +53,7 @@
 "mittel": 0.1082,
 "erwartet": 0.1
 },
-"naechster_tipp": "6 13 15 20 28 39",
+"naechster_tipp": "6 13 15 20 37 39",
 "naechster_zusatz": "8"
 },
 {
@@ -81,8 +81,8 @@
 "mittel": 0.113,
 "erwartet": 0.1
 },
-"naechster_tipp": "5 25 26 33 34 47",
-"naechster_zusatz": "7"
+"naechster_tipp": "5 16 35 36 41 47",
+"naechster_zusatz": "4"
 },
 {
 "id": "zyklus",
@@ -137,7 +137,7 @@
 "mittel": 0.1111,
 "erwartet": 0.1
 },
-"naechster_tipp": "5 6 19 25 33 44",
+"naechster_tipp": "6 36 39 41 44 49",
 "naechster_zusatz": "6"
 },
 {
