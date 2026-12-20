@@ -74,6 +74,33 @@
 "woche_sz_treffer": 0,
 "selten_tipp": "15 28 38 39 43 46",
 "selten_treffer": 0
+},
+{
+"datum": "2026-12-19",
+"gezogen": "14 19 26 32 44 49",
+"sz_gezogen": "4",
+"tipp": "6 13 19 20 24 39",
+"treffer": 1,
+"sz_tipp": "3",
+"sz_treffer": 0,
+"kalt_tipp": "1 2 21 31 35 43",
+"kalt_treffer": 0,
+"kalt_sz_tipp": "4",
+"kalt_sz_treffer": 1,
+"zufall_tipp": "1 10 32 34 40 47",
+"zufall_treffer": 1,
+"zufall_sz_tipp": "9",
+"zufall_sz_treffer": 0,
+"ki_tipp": "6 36 39 41 44 49",
+"ki_treffer": 2,
+"ki_sz_tipp": "6",
+"ki_sz_treffer": 0,
+"woche_tipp": "6 18 22 25 30 32",
+"woche_treffer": 1,
+"woche_sz_tipp": "9",
+"woche_sz_treffer": 0,
+"selten_tipp": "12 18 36 40 45 48",
+"selten_treffer": 0
 }
 ],
 "meta": [

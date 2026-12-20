@@ -5072,3 +5072,4 @@ ziehung_nr,datum,wochentag,z1,z2,z3,z4,z5,z6,superzahl,regel_ziehungstag,verscho
 5071,2026-12-09,Mi,1,25,26,32,41,49,2,mittwoch_samstag,0
 5072,2026-12-12,Sa,4,13,16,24,25,41,3,mittwoch_samstag,0
 5073,2026-12-16,Mi,4,6,13,22,37,42,6,mittwoch_samstag,0
+5074,2026-12-19,Sa,14,19,26,32,44,49,4,mittwoch_samstag,0
