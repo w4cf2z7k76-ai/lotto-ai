@@ -63,12 +63,12 @@
 {
 "abschnitt": "Live seit 08.12.2026",
 "strategie": "Heiße Zahlen (25)",
-"ziehungen": 3,
-"mittel": 0.6667,
+"ziehungen": 4,
+"mittel": 0.75,
 "erwartet": 0.5,
-"ki_unten": -0.0608,
-"ki_oben": 1.3941,
-"p": 0.3267
+"ki_unten": 0.12,
+"ki_oben": 1.38,
+"p": 0.2184
 }
 ],
 "meta": [
