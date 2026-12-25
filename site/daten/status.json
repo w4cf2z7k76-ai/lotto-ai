@@ -1,5 +1,5 @@
 {
- "lauf": "2026-12-24T10:27:25Z",
+ "lauf": "2026-12-25T01:25:48Z",
  "ergebnis": "ok",
  "fehler": [],
  "schritte": [
@@ -13,14 +13,14 @@
   },
   {
    "schritt": "6 aus 49: Analyse rechnen",
-   "ergebnis": "skipped"
+   "ergebnis": "success"
   },
   {
    "schritt": "Eurojackpot: Analyse rechnen",
-   "ergebnis": "skipped"
+   "ergebnis": "success"
   }
  ],
- "neu_lotto": 0,
- "neu_ej": 0,
- "protokoll": "https://github.com/w4cf2z7k76-ai/lotto-ai/actions/runs/51565424573"
+ "neu_lotto": null,
+ "neu_ej": null,
+ "protokoll": "https://github.com/w4cf2z7k76-ai/lotto-ai/actions/runs/51700991374"
 }
