@@ -1,7 +1,7 @@
 # LOTTO AI – Backtest heiße Zahlen
 
-Erstellt: 25.12.2026 · Datenquelle: /home/runner/work/lotto-ai/lotto-ai/daten/lotto_6aus49_1955-2026.csv  
-Ziehungen gesamt: 5075 (09.10.1955 bis 23.12.2026)
+Erstellt: 27.12.2026 · Datenquelle: /home/runner/work/lotto-ai/lotto-ai/daten/lotto_6aus49_1955-2026.csv  
+Ziehungen gesamt: 5076 (09.10.1955 bis 26.12.2026)
 
 ## 1. Datenprüfung
 
@@ -40,8 +40,8 @@ Gewählt (höchster Ø auf Validierung): **heiss_25**. Die Wahl des Besten unter
 |---|---|---:|---:|---|---:|---:|---|
 | test | heiss_25 | 522 | 0,8027 | 0,737 – 0,868 | 0,020 | 3,45 % | [210, 223, 71, 18, 0, 0, 0] |
 | test | zufall | 522 | 0,6437 | 0,578 – 0,709 | 0,997 | 0,57 % | [249, 213, 57, 3, 0, 0, 0] |
-| final_2026 | heiss_25 | 102 | 0,8431 | 0,696 – 0,991 | 0,075 | 2,94 % | [42, 37, 20, 3, 0, 0, 0] |
-| final_2026 | zufall | 102 | 0,7255 | 0,578 – 0,873 | 0,549 | 1,96 % | [43, 46, 11, 2, 0, 0, 0] |
+| final_2026 | heiss_25 | 103 | 0,8447 | 0,698 – 0,991 | 0,071 | 2,91 % | [42, 38, 20, 3, 0, 0, 0] |
+| final_2026 | zufall | 103 | 0,7282 | 0,581 – 0,875 | 0,535 | 1,94 % | [43, 47, 11, 2, 0, 0, 0] |
 
 ## 5. Bewertung
 
