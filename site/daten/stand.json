@@ -1,45 +1,45 @@
 {
 "rows": [
 {
-"ziehungen": 5076,
+"ziehungen": 5077,
 "von": "1955-10-09",
-"bis": "2026-12-26",
-"wochentag": "Sa",
-"zahlen": "13 14 17 40 45 48",
-"superzahl": "0",
-"neu_seit_stichtag": 6,
+"bis": "2026-12-30",
+"wochentag": "Mi",
+"zahlen": "4 9 13 21 32 41",
+"superzahl": "8",
+"neu_seit_stichtag": 7,
 "modell": "heiss_25",
-"naechster_tipp_modell": "6 13 16 19 24 49",
+"naechster_tipp_modell": "4 6 13 16 24 49",
 "naechste_superzahl_modell": "1",
-"naechste_ziehung": "2026-12-30",
+"naechste_ziehung": "2027-01-02",
 "tipps": {
 "heiss": {
-"zahlen": "6 13 16 19 24 49",
+"zahlen": "4 6 13 16 24 49",
 "superzahl": "1"
 },
 "kalt": {
-"zahlen": "1 2 21 23 31 35",
+"zahlen": "1 2 5 7 23 46",
 "superzahl": "7"
 },
 "zufall": {
-"zahlen": "7 13 37 41 42 48",
-"superzahl": "1"
+"zahlen": "11 12 23 24 31 32",
+"superzahl": "9"
 },
 "ki": {
-"zahlen": "6 15 26 36 41 49",
-"superzahl": "8"
+"zahlen": "6 19 22 26 32 39",
+"superzahl": "3"
 },
 "woche": {
-"zahlen": "8 16 25 40 43 45",
+"zahlen": "21 25 32 40 43 45",
 "superzahl": "0"
 },
 "selten": {
-"zahlen": "15 20 33 35 39 46",
+"zahlen": "18 26 37 42 44 48",
 "superzahl": ""
 }
 },
 "training_p": 0.1064,
-"berechnet": "2026-12-27T05:52:45Z",
+"berechnet": "2026-12-31T06:29:20Z",
 "simulationen": 100000
 }
 ],
