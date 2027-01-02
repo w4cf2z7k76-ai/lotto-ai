@@ -3,15 +3,15 @@
 {
 "id": "haeufigkeit",
 "test": "Häufigkeiten aller 50 Zahlen (Chi², Monte Carlo)",
-"wert": 36.9,
-"p": 0.8089,
+"wert": 37.32,
+"p": 0.7967,
 "bewertung": "unauffällig"
 },
 {
 "id": "einzelzahl",
 "test": "Stärkste Einzelzahl (Zahl 48, max. |z|, Monte Carlo)",
-"wert": 2.3,
-"p": 0.7181,
+"wert": 2.31,
+"p": 0.6663,
 "bewertung": "unauffällig"
 },
 {
@@ -24,15 +24,15 @@
 {
 "id": "abstaende",
 "test": "Abstände zwischen Auftritten (Summe Chi², Monte Carlo)",
-"wert": 939.5,
-"p": 0.911,
+"wert": 944.84,
+"p": 0.8863,
 "bewertung": "unauffällig"
 },
 {
 "id": "laengste_pause",
 "test": "Längste Pause: 80 Ziehungen (Zahl 24)",
 "wert": 80.0,
-"p": 0.6932,
+"p": 0.6972,
 "bewertung": "unauffällig"
 },
 {
@@ -51,9 +51,9 @@
 },
 {
 "id": "euro_12",
-"test": "Eurozahlen seit 2022, 2 aus 12 (498 Ziehungen, Chi²)",
-"wert": 14.39,
-"p": 0.212,
+"test": "Eurozahlen seit 2022, 2 aus 12 (499 Ziehungen, Chi²)",
+"wert": 14.07,
+"p": 0.2292,
 "bewertung": "unauffällig"
 }
 ],

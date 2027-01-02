@@ -1,43 +1,43 @@
 {
 "rows": [
 {
-"ziehungen": 1020,
+"ziehungen": 1021,
 "von": "2012-03-23",
-"bis": "2026-12-29",
-"wochentag": "Di",
-"zahlen": "6 7 21 35 47",
-"euro": "4 12",
-"neu_seit_stichtag": 6,
+"bis": "2027-01-01",
+"wochentag": "Fr",
+"zahlen": "11 20 24 40 49",
+"euro": "2 10",
+"neu_seit_stichtag": 7,
 "modell": "heiss_25",
 "naechster_tipp_modell": "5 7 15 17 35",
-"naechste_ziehung": "2027-01-01",
+"naechste_ziehung": "2027-01-05",
 "tipps": {
 "heiss": {
 "zahlen": "5 7 15 17 35",
-"euro": "1 9"
+"euro": "2 9"
 },
 "kalt": {
 "zahlen": "9 10 13 14 31",
-"euro": "3 10"
+"euro": "3 6"
 },
 "zufall": {
-"zahlen": "1 21 40 48 50",
-"euro": "1 10"
+"zahlen": "8 19 23 42 43",
+"euro": "3 12"
 },
 "ki": {
-"zahlen": "1 12 17 35 43",
-"euro": "5 9"
+"zahlen": "1 5 12 17 35",
+"euro": "3 5"
 },
 "woche": {
-"zahlen": "6 7 11 14 35",
-"euro": "4 6"
+"zahlen": "1 27 29 38 47",
+"euro": "3 5"
 },
 "selten": {
-"zahlen": "15 23 36 48 50",
-"euro": "1 9"
+"zahlen": "18 32 35 42 46",
+"euro": "6 11"
 }
 },
-"berechnet": "2026-12-30T06:34:51Z",
+"berechnet": "2027-01-02T06:25:10Z",
 "simulationen": 10000
 }
 ],
